@@ -85,6 +85,8 @@
     const NS = 'http://www.w3.org/2000/svg', MY = 415, BY = 470;
     const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); git.appendChild(e); return e; };
     // 36 天的每日合并数
+    const greens = ['#25764a', '#29a35b', '#40ce70', '#8afa9b'];
+    total.querySelectorAll('.merge-key i').forEach((block, i) => block.style.background = greens[i]);
     const map = new Map(window.PR_DAYS), d0 = new Date(2026, 10, 13);
     const days = Array.from({ length: 36 }, (_, i) => { const d = new Date(d0.getTime() + i * 864e5); return map.get(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`) ?? 0; });
     const SUM = days.reduce((a, b) => a + b, 0);
@@ -149,16 +151,17 @@
         [...seg, ...dots].forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }));
       });
       H.at(14.5, () => total.classList.add('on'));
-      // 只画有合并的日子，等距排开（不按日历留空白）；越往后合并越多的那天弧越深
+      // 只画有合并的日子，等距排开（不按日历留空白）；当天合并越多，弧越深、绿色越亮
       const act = days.filter(v => v), W = (1216 - 130) / act.length; let made = 0;
       act.forEach((v, i) => H.at(14.6 + i * .08, () => {
         const cx = 130 + W * (i + .5);
+        const green = greens[v <= 2 ? 0 : v <= 4 ? 1 : v <= 7 ? 2 : 3];
         for (let j = 0; j < v; j++) {
           const d = 26 + j * 20, hw = 7 + Math.min(j, 8) * 1.8;
-          const p = el('path', { d: `M${cx - hw} ${MY} C${cx - hw} ${MY + d} ${cx + hw} ${MY + d} ${cx + hw} ${MY}`, class: 'arc', stroke: v >= 15 ? (j === v - 1 ? '#ff6b3d' : '#efb24a') : '#7ccfb0' });
+          const p = el('path', { d: `M${cx - hw} ${MY} C${cx - hw} ${MY + d} ${cx + hw} ${MY + d} ${cx + hw} ${MY}`, class: 'arc', stroke: green });
           draw(p, 260, j * 22);
         }
-        const tip = el('circle', { cx, cy: MY + .75 * (26 + (v - 1) * 20), r: 6, fill: v >= 15 ? '#ff6b3d' : '#7bd88f' }); tip.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 260 + v * 22 });
+        const tip = el('circle', { cx, cy: MY + .75 * (26 + (v - 1) * 20), r: 6, fill: green }); tip.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 260 + v * 22 });
         made += v; totalN.textContent = made;
       }));
       H.at(14.6 + 21 * .08 + .2, () => { totalN.textContent = SUM; totalN.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], { duration: 400 }); });
@@ -178,7 +181,9 @@
     const tiles = [...tilesBox.children];
     const OPS = ['basic', 'medic', 'alumni', 'elderGuard', 'defender', 'dove', 'counselor', 'kunkun'];
     const FOES = [...enemySprites];
-    const SHOTS = ['img/dining-hall.webp', 'img/siyuan-lake.webp', 'img/mail-desktop@2x.png', 'img/title-dawn.png', 'img/title-night.png'];
+    const SHOTS = ['img/dining-hall.webp', 'img/siyuan-lake.webp'];
+    const gallery = ['gallery-shop', 'gallery-battle', 'gallery-won', 'lake',
+      'gallery-pick', 'gallery-ready@lake', 'gallery-start', 'title-night'];
     // achievements.json 中 25–27 是问号、奖章和奖杯，复核成就在 28。
     const awards = [...Array.from({ length: 25 }, (_, i) => i), 28];
     function lineup(units, map, caption, anim) {
@@ -325,18 +330,18 @@
         });
         beforeEnd(3.0, () => more.classList.add('on'));
         const C = [850, 400], spots = [];
-        for (let k = 0; k < 12; k++) {
-          const a = (k + .5) * Math.PI / 6;
+        for (let k = 0; k < gallery.length; k++) {
+          const a = (k + .5) * 2 * Math.PI / gallery.length;
           spots.push([C[0] + 713 * Math.cos(a), C[1] + 215 * Math.sin(a)]);
         }
-        spots.forEach(([x, y], k) => beforeEnd(2.625 - k * .14, () => {
-          const m = document.createElement('div'); m.className = 'mini'; m.style.cssText = `left:${x}px;top:${y}px;background-image:url(${SHOTS[k % SHOTS.length]})`;
+        spots.forEach(([x, y], k) => beforeEnd(2.625 - k * .22, () => {
+          const m = document.createElement('div'); m.className = 'mini'; m.style.cssText = `left:${x}px;top:${y}px;background-image:url(img/${gallery[k]}.png)`;
           minis.appendChild(m); requestAnimationFrame(() => m.classList.add('in'));
           const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); Object.entries({ x1: C[0], y1: C[1], x2: x, y2: y }).forEach(([a, v]) => l.setAttribute(a, v)); links.appendChild(l);
           l.animate([{ opacity: 0 }, { opacity: .5 }], { duration: 400 });
         }));
         beforeEnd(.5, () => chip.classList.add('on'));
-        beforeEnd(.5, () => { let k = 0; const iv = setInterval(() => { const ms = [...minis.children]; if (!slide.classList.contains('active') || !ms.length) return clearInterval(iv); ms.forEach(m => m.classList.remove('lit')); ms[(k * 7) % ms.length].classList.add('lit'); ms[(k * 7 + 9) % ms.length].classList.add('lit'); k++; }, 260); slide.addEventListener('leave', () => clearInterval(iv), { once: true }); });
+        beforeEnd(.5, () => { let k = 0; const iv = setInterval(() => { const ms = [...minis.children]; if (!slide.classList.contains('active') || !ms.length) return clearInterval(iv); ms.forEach(m => m.classList.remove('lit')); ms[(k * 7) % ms.length].classList.add('lit'); ms[(k * 7 + 4) % ms.length].classList.add('lit'); k++; }, 260); slide.addEventListener('leave', () => clearInterval(iv), { once: true }); });
       });
     }
     bind(slide, H, play);

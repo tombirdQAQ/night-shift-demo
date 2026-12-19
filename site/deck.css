@@ -1097,7 +1097,7 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .pd-screen.gather { z-index: 3; border-color: var(--amber); box-shadow: 0 0 0 12px var(--amber), 0 0 200px #efb24a66; }
 .pd-screen.gather .both { animation: none; opacity: 0; }
 .pd-screen.gather .logo { top: 50%; scale: 1.26; transition: top .55s, scale .55s; }
-.pd-more .mini { position: absolute; width: 160px; height: 90px; margin: -45px 0 0 -80px; border: 3px solid var(--line-hi); background: center / cover; opacity: 0; z-index: 2; }
+.pd-more .mini { position: absolute; width: 224px; height: 126px; margin: -63px 0 0 -112px; border: 3px solid var(--line-hi); background: center / cover; opacity: 0; z-index: 2; }
 .pd-more .mini.in { animation: miniIn .5s both cubic-bezier(.2,1.4,.4,1); opacity: 1; }
 @keyframes miniIn { from { opacity: 0; transform: scale(.3); } }
 .pd-more .mini.lit { border-color: #7bd88f; box-shadow: 0 0 18px #7bd88f88; }
@@ -1111,3 +1111,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .pd-more .chip b { font-size: 38px; font-weight: 900; color: var(--amber-hi); }
 .pd-more .chip span { white-space: nowrap; grid-column: 1; font-size: 28px; font-weight: 700; color: var(--dim); }
 .pd-more .chip em { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 28px; font-weight: 900; padding: 8px 14px; border: 3px solid #7bd88f; color: #7bd88f; white-space: nowrap; }
+
+.ai-total .merge-key { position: absolute; top: 190px; display: flex; align-items: center; gap: 10px; font-size: 24px; color: var(--dim); }
+.merge-key i { width: 24px; height: 24px; border-radius: 4px; }
