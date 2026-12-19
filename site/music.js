@@ -25,6 +25,15 @@
     }
     return ctx;
   }
+  window.readDeckAudio = (bins, wave) => {
+    if (ctx?.state === 'running') {
+      analyser.getFloatFrequencyData(bins);
+      analyser.getFloatTimeDomainData(wave);
+    } else {
+      bins.fill(-Infinity); wave.fill(0);
+    }
+    return (ctx?.sampleRate || 48000) / (analyser?.fftSize || 2048);
+  };
   const load = key => buffers[key] ??= fetch(`audio/${key}.m4a`).then(r => r.arrayBuffer()).then(b => audio().decodeAudioData(b));
   ['prep', 'defend', 'escalate', 'final', 'accent', 'dawn', 'morning', 'takeover'].forEach(k => load(k).catch(() => {}));
 

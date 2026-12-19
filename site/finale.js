@@ -86,7 +86,6 @@
     const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); git.appendChild(e); return e; };
     // 36 天的每日合并数
     const greens = ['#25764a', '#29a35b', '#40ce70', '#8afa9b'];
-    total.querySelectorAll('.merge-key i').forEach((block, i) => block.style.background = greens[i]);
     const map = new Map(window.PR_DAYS), d0 = new Date(2026, 10, 13);
     const days = Array.from({ length: 36 }, (_, i) => { const d = new Date(d0.getTime() + i * 864e5); return map.get(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`) ?? 0; });
     const SUM = days.reduce((a, b) => a + b, 0);
@@ -186,6 +185,61 @@
       'gallery-pick', 'gallery-ready@lake', 'gallery-start', 'title-night'];
     // achievements.json 中 25–27 是问号、奖章和奖杯，复核成就在 28。
     const awards = [...Array.from({ length: 25 }, (_, i) => i), 28];
+    function spectrum() {
+      const sc = scene('<div class="logic"><img src="img/logic-pro.png" alt="">Logic Pro®</div><canvas class="eq" width="1200" height="460"></canvas>', { dark: true, cap: '原创配乐' });
+      const g = sc.querySelector('canvas').getContext('2d');
+      const N = 48, levels = new Float32Array(N), peaks = new Float32Array(N);
+      const bins = new Float32Array(1024), wave = new Float32Array(2048);
+      const colors = g.createLinearGradient(0, 0, 0, -280);
+      ['#5353df', '#29caff', '#61ffcd', '#ffe395', '#ff9060'].forEach((c,i) => colors.addColorStop(i/4,c));
+      const halo = g.createRadialGradient(600,300,0,600,300,590);
+      halo.addColorStop(0,'#2176b866'); halo.addColorStop(1,'#163a8400');
+      let last = performance.now(), ceiling = -60;
+      function draw(now) {
+        if (cur !== sc || !slide.classList.contains('active')) return;
+        const dt = Math.min(.06, (now-last)/1000); last = now;
+        const hz = window.readDeckAudio(bins, wave);
+        g.clearRect(0,0,1200,460);
+        g.fillStyle = halo; g.fillRect(0,0,1200,460);
+        // 跟随响度缓慢调节显示范围，静音时保留底线。
+        ceiling = Math.max(-65, ceiling - dt*8, ...bins);
+        const edge = i => Math.max(1, Math.round(45 * 240 ** (i/N) / hz));
+        for (let i=0; i<N; i++) {
+          let db = -Infinity;
+          const start = edge(i), end = Math.min(bins.length,Math.max(start+1,edge(i+1)));
+          for (let j=start; j<end; j++) db = Math.max(db,bins[j]);
+          const power = Math.max(0,Math.min(1, (db-ceiling+42+5*i/N)/46));
+          levels[i] += (power-levels[i]) * (1-Math.exp(-dt*(power>levels[i]?55:12)));
+          peaks[i] = Math.max(levels[i],peaks[i]-dt*.66);
+        }
+        g.save(); g.translate(600,300);
+        for (const side of [-1,1]) {
+          for (let i=0; i<N; i++) {
+            const x = side*(i*12+6)-4;
+            g.fillStyle = colors;
+            for (let y=0; y<levels[i]*270; y+=10) g.fillRect(x,-y-8,8,7);
+            if (peaks[i]>.01) {
+              g.fillStyle = '#fff2c2'; g.fillRect(x,-peaks[i]*270-16,8,4);
+            }
+          }
+        }
+        g.restore();
+        g.save(); g.globalAlpha = .32; g.translate(0,454); g.scale(1,-1);
+        g.drawImage(g.canvas,0,0,1200,300,0,0,1200,144);
+        g.restore();
+        g.beginPath();
+        let max = .025;
+        for (const v of wave) max = Math.max(max,Math.abs(v));
+        for (let x=0; x<=1200; x++) {
+          const y = 300 + wave[x]*54/max * Math.sin(Math.PI*x/1200);
+          g.lineTo(x,y);
+        }
+        g.strokeStyle = '#ecffff'; g.lineWidth = 3; g.shadowColor = '#32eaff'; g.shadowBlur = 16;
+        g.stroke(); g.shadowBlur = 0;
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
     function lineup(units, map, caption, anim) {
       const sc = scene('<div class="lineup"></div>', { bg: 'img/' + map + '.webp', cap: caption });
       const row = sc.querySelector('.lineup');
@@ -294,7 +348,7 @@
         { dark: true, cap: '值班成就' }));
       H.at(18.8, () => collect('.award-icon', 5));
       // ⑦ 原创配乐
-      H.at(19.7, () => scene(`<div class="logic"><img src="img/logic-pro.png" alt="">Logic Pro®</div><div class="eq">${Array.from({ length: 48 }, (_, k) => `<i style="animation-delay:-${(k * 137 % 100) / 100}s;animation-duration:${.35 + (k * 53 % 40) / 100}s"></i>`).join('')}</div>`, { dark: true, cap: '原创配乐' }));
+      H.at(19.7, spectrum);
       H.at(20.7, () => count(6));
       H.at(21.95, () => cur.classList.add('coda'));
       // ⑧ 三种屏幕依次亮起，键盘、手柄和触控反馈随之出现。
