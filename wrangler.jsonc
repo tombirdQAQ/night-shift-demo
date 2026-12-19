@@ -1,0 +1,7 @@
+{
+  "name": "night-shift-demo",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./site" },
+  "workers_dev": false,
+  "routes": [{ "pattern": "demo.sj-tu.com", "custom_domain": true }]
+}
