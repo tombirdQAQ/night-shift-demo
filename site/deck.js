@@ -52,6 +52,7 @@ function updatePageno() {
 
 function applyStep(s, k) {
   s.dataset.k = k;
+  window.pageLink?.changed();
   frags(s).forEach((f, i) => f.classList.toggle('on', i < k));
   updatePageno();
   s.dispatchEvent(new CustomEvent('step', { detail: k }));
@@ -533,14 +534,14 @@ function zeroWipe(swap) {
   frame = requestAnimationFrame(draw);
 }
 
-function next() {
+function next(advance = () => go(cur + 1)) {
   if (wiping) return;
   const s = slides[cur];
   if (step < stepsOf(s)) { step++; applyStep(s, step); }
   else if (cur < slides.length - 1) {
     const tr = slides[cur + 1].dataset.trans;
     const fx = slides[cur + 1].intro || { zero: zeroWipe, pixel: pixelWipe, eq: eqWipe, code: codeWipe, path: pathWipe, stone: stoneWipe, sticker: stickerWipe, seed: seedWipe, test: testWipe, branch: branchWipe, film: filmWipe, dawn: dawnWipe }[tr];
-    fx ? fx(() => go(cur + 1)) : go(cur + 1);
+    fx ? fx(advance) : advance();
   }
 }
 function prev() { const s = slides[cur]; if (step > 0) { step--; applyStep(s, step); } else if (cur > 0) go(cur - 1, stepsOf(slides[cur - 1])); }

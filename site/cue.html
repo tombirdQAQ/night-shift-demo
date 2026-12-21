@@ -630,6 +630,7 @@ function parseHash() {
 }
 
 function render(scroll = true) {
+  window.pageLink?.changed();
   const s = DECK[curSlide];
   const nSteps = s.steps.length;
   topPg.textContent = `${curSlide + 1}/${TOTAL_SLIDES}`;
@@ -766,6 +767,7 @@ parseHash();
 renderTimer();
 render(false);
 </script>
+<script src="sync.js"></script>
 <script src="offline.js"></script>
 </body>
 </html>
