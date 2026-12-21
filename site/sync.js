@@ -5,8 +5,17 @@
   button.type = 'button';
   button.style.cssText = 'font:inherit;font-size:14px;border:1px solid #43506a;border-radius:7px;background:#151d2d;padding:7px 12px;cursor:pointer;color:#ffd58a';
   if (cue) {
-    button.style.cssText += ';margin:5px 12px;flex:none;padding:5px';
-    document.querySelector('.topbar').after(button);
+    const bar = document.querySelector('.topbar');
+    const wide = matchMedia('(orientation: landscape) and (max-height: 520px) and (min-width: 640px)');
+    function placeButton() {
+      button.style.flex = 'none';
+      button.style.margin = wide.matches ? '0' : '5px var(--safe-r) 5px var(--safe-l)';
+      button.style.padding = '5px 8px';
+      if (wide.matches) bar.append(button);
+      else bar.after(button);
+    }
+    wide.addEventListener('change', placeButton);
+    placeButton();
   } else document.querySelector('#present').before(button);
 
   let code = '', socket, retry, heartbeat, lastReply, linked = false;

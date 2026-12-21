@@ -20,10 +20,15 @@
     --teal: #7ccfb0;
     --warn: #ff6b3d;
     --cue-fs: 22px;
+    --safe-l: max(12px, calc(env(safe-area-inset-left) + 8px));
+    --safe-r: max(12px, calc(env(safe-area-inset-right) + 8px));
+    --safe-t: env(safe-area-inset-top);
+    --safe-b: max(10px, env(safe-area-inset-bottom));
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     height: 100%;
+    height: 100dvh;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -32,16 +37,16 @@
   body {
     display: flex;
     flex-direction: column;
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--safe-t);
   }
 
-  /* 顶部栏 */
+  /* 顶部状态栏 */
   .topbar {
     flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 8px var(--safe-r) 8px var(--safe-l);
     background: #0c111c;
     border-bottom: 1px solid var(--border);
   }
@@ -55,7 +60,8 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 7px 10px;
+    min-height: 38px;
     font-size: 14px;
     font-weight: 600;
     text-align: left;
@@ -75,7 +81,8 @@
     background: none;
     border: none;
     color: var(--dim);
-    padding: 8px 9px;
+    padding: 7px 9px;
+    min-height: 38px;
     font-size: 13px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -89,9 +96,9 @@
     border: none;
     border-left: 1px solid var(--border);
     color: var(--dim);
-    padding: 8px 10px;
-    font-size: 14px;
+    padding: 7px 10px;
     min-height: 38px;
+    font-size: 14px;
   }
   .fs-group {
     flex: none;
@@ -107,16 +114,10 @@
     color: var(--text);
     font-size: 13px;
     font-weight: 700;
-    padding: 8px 10px;
+    padding: 7px 10px;
     min-height: 38px;
   }
   .fs-group button + button { border-left: 1px solid var(--border); }
-  #chrome {
-    margin-top: 14px;
-    text-align: center;
-    font-size: 12px;
-    color: var(--dim);
-  }
 
   /* 进度条 */
   .progress {
@@ -131,28 +132,45 @@
     transition: width .25s ease;
   }
 
-  /* 卡片内容区 */
+  /* 主工作区：竖屏上下，横屏左右 */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 卡片阅读区 */
   .main {
     flex: 1;
+    min-height: 0;
+    min-width: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 16px 14px 28px;
+    padding: 14px var(--safe-r) 22px var(--safe-l);
   }
   .slide-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
     padding: 0 2px;
   }
   .slide-head h1 {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
     color: var(--teal);
-    line-height: 1.3;
+    line-height: 1.25;
   }
-  .slide-head .badge {
+  .head-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .badge {
     flex: none;
     font-size: 12px;
     font-weight: 700;
@@ -163,26 +181,32 @@
     border-radius: 999px;
     white-space: nowrap;
   }
-  .slide-head .badge.auto {
+  .badge.auto {
     color: var(--teal);
     background: #102621;
     border-color: #2c6656;
+  }
+  .badge.pace {
+    color: var(--dim);
+    background: #141c2c;
+    border-color: var(--border);
+    font-variant-numeric: tabular-nums;
   }
 
   .steps-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .step-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-left: 4px solid var(--border);
-    border-radius: 14px;
-    padding: 14px 15px 15px;
+    border-radius: 13px;
+    padding: 12px 14px 13px;
     transition: opacity .2s ease, border-color .2s ease, background .2s ease;
   }
-  .step-card.past { opacity: 0.42; }
+  .step-card.past { opacity: 0.4; }
   .step-card.upcoming { opacity: 0.65; }
   .step-card.active {
     opacity: 1;
@@ -198,9 +222,9 @@
     font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
-    padding: 4px 10px;
+    padding: 3px 9px;
     border-radius: 999px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     background: #232c40;
     color: var(--dim);
   }
@@ -216,36 +240,42 @@
   }
   .step-text {
     font-size: var(--cue-fs);
-    line-height: 1.58;
+    line-height: 1.54;
     letter-spacing: 0.01em;
     color: var(--text);
     white-space: pre-wrap;
     word-break: break-word;
   }
   .step-foot {
-    margin-top: 10px;
+    margin-top: 8px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--amber);
     display: none;
   }
   .step-card.active .step-foot { display: block; }
   .next-preview {
-    margin-top: 18px;
-    padding: 10px 14px;
+    margin-top: 14px;
+    padding: 9px 13px;
     border: 1px dashed var(--border);
     border-radius: 10px;
     font-size: 13px;
     color: var(--dim);
   }
   .next-preview b { color: var(--text); }
+  #chrome {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--dim);
+  }
 
-  /* 底部单手操作栏 */
-  .bottombar {
+  /* 导航控制栏（竖屏：底栏） */
+  .navrail {
     flex: none;
     display: flex;
     gap: 10px;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    padding: 10px var(--safe-r) var(--safe-b) var(--safe-l);
     background: #0c111c;
     border-top: 1px solid var(--border);
   }
@@ -259,6 +289,12 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    line-height: 1.2;
+  }
+  .nav-btn .sub {
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.8;
   }
   .nav-prev {
     width: 32%;
@@ -274,11 +310,79 @@
   .nav-btn:disabled { opacity: 0.35; }
   .nav-btn:active:not(:disabled) { transform: scale(0.98); }
 
-  /* 目录弹层 */
+  /* iPhone 16 Pro 横屏（874×402）与小高度横屏专用：左文右控双栏，避开两侧灵动岛 */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .topbar {
+      padding-top: 5px;
+      padding-bottom: 5px;
+      gap: 6px;
+    }
+    .toc-btn, .timer-btn, .reset-btn, .fs-group button {
+      min-height: 32px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+      font-size: 13px;
+    }
+    .workspace {
+      flex-direction: row;
+      gap: 12px;
+      padding: 8px var(--safe-r) var(--safe-b) var(--safe-l);
+    }
+    .main {
+      padding: 2px 4px 14px 0;
+    }
+    .slide-head {
+      margin-bottom: 8px;
+    }
+    .slide-head h1 {
+      font-size: 17px;
+    }
+    .steps-list {
+      gap: 8px;
+    }
+    .step-card {
+      padding: 10px 14px 11px;
+      border-radius: 12px;
+    }
+    .cue-pill {
+      margin-bottom: 6px;
+      font-size: 11px;
+      padding: 2px 8px;
+    }
+    .step-text {
+      line-height: 1.48;
+    }
+    .navrail {
+      width: 124px;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0;
+      background: transparent;
+      border-top: none;
+    }
+    .nav-btn {
+      width: 100%;
+      min-height: 0;
+      flex-direction: column;
+      gap: 3px;
+      border-radius: 14px;
+      padding: 8px 6px;
+    }
+    .nav-prev {
+      flex: 1;
+      font-size: 15px;
+    }
+    .nav-next {
+      flex: 2.1;
+      font-size: 18px;
+    }
+  }
+
+  /* 目录弹层（避开灵动岛左右安全区） */
   .sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: #000b;
+    background: #000c;
     display: none;
     align-items: flex-end;
     z-index: 30;
@@ -286,22 +390,22 @@
   .sheet-backdrop.open { display: flex; }
   .sheet {
     width: 100%;
-    max-height: 78vh;
+    max-height: 80dvh;
     background: #0f1624;
     border-top: 2px solid var(--amber);
     border-radius: 18px 18px 0 0;
     display: flex;
     flex-direction: column;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
   }
   .sheet-hd {
     flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 18px;
+    padding: 12px 4px;
     border-bottom: 1px solid var(--border);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
   }
   .sheet-hd button {
@@ -310,11 +414,11 @@
     color: var(--text);
     border-radius: 8px;
     padding: 5px 12px;
-    font-size: 14px;
+    font-size: 13px;
   }
   .sheet-list {
     overflow-y: auto;
-    padding: 10px 12px 18px;
+    padding: 10px 0 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -323,24 +427,36 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 12px 14px;
+    gap: 8px;
+    padding: 10px 12px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 11px;
     color: var(--text);
-    font-size: 15px;
+    font-size: 14px;
     text-align: left;
   }
   .toc-item.cur {
     border-color: var(--amber);
     background: #282012;
   }
-  .toc-item .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .toc-item .idx { color: var(--amber-hi); font-variant-numeric: tabular-nums; font-weight: 800; width: 24px; flex: none; }
+  .toc-item .left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .toc-item .idx { color: var(--amber-hi); font-variant-numeric: tabular-nums; font-weight: 800; width: 22px; flex: none; }
   .toc-item .ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  .toc-item .cnt { flex: none; font-size: 12px; color: var(--dim); }
+  .toc-item .cnt { flex: none; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
   .toc-item.cur .cnt { color: var(--amber-hi); }
+
+  /* 横屏目录双列网格（放在基础 .sheet/.sheet-list 之后避免被覆盖） */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .sheet {
+      max-height: 88dvh;
+    }
+    .sheet-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -360,25 +476,30 @@
   </header>
   <div class="progress"><i id="progBar"></i></div>
 
-  <main class="main" id="main">
-    <div class="slide-head">
-      <h1 id="slideTitle"></h1>
-      <span class="badge" id="stepBadge"></span>
-    </div>
-    <div class="steps-list" id="stepsList"></div>
-    <div class="next-preview" id="nextPreview"></div>
-    <div id="chrome"></div>
-  </main>
+  <div class="workspace">
+    <main class="main" id="main">
+      <div class="slide-head">
+        <h1 id="slideTitle"></h1>
+        <div class="head-badges">
+          <span class="badge pace" id="paceBadge"></span>
+          <span class="badge" id="stepBadge"></span>
+        </div>
+      </div>
+      <div class="steps-list" id="stepsList"></div>
+      <div class="next-preview" id="nextPreview"></div>
+      <div id="chrome"></div>
+    </main>
 
-  <nav class="bottombar">
-    <button id="prevBtn" class="nav-btn nav-prev" type="button">← 上一步</button>
-    <button id="nextBtn" class="nav-btn nav-next" type="button">下一步 →</button>
-  </nav>
+    <nav class="navrail" aria-label="提词翻页控制">
+      <button id="prevBtn" class="nav-btn nav-prev" type="button">← 上一步</button>
+      <button id="nextBtn" class="nav-btn nav-next" type="button">下一步 →</button>
+    </nav>
+  </div>
 
   <div class="sheet-backdrop" id="tocSheet" role="dialog" aria-modal="true" aria-label="幻灯片目录">
     <div class="sheet">
       <div class="sheet-hd">
-        <span>跳转页面（15 页）</span>
+        <span>跳转页面（15 页 · 目标 9:40）</span>
         <button id="tocClose" type="button">关闭</button>
       </div>
       <div class="sheet-list" id="tocList"></div>
@@ -387,163 +508,330 @@
 
 <script>
 'use strict';
+// 总节奏约 9 分 40 秒（含动画停留与过渡），预留 20 秒缓冲，严格控制在 10 分钟内。
 const DECK = [
   {
     title: '封面',
+    dur: 25,
+    target: '0:25',
     auto: false,
     steps: [
-      { cue: '初始画面 · 留出扫码时间', text: '右边这张值班工牌，扫一下就能玩，也可以输入 td.sj-tu.com。\n这是我们做了 36 天的校园塔防。\n要是把这 36 天倒回去，最先有的是什么？' }
+      {
+        cue: '初始画面 · 留出扫码时间（约 25s）',
+        text: '大家好！先看右边这张「值班工牌」——别客气，扫码或者输 td.sj-tu.com，现在就能直接上岗试玩。\n这是我们熬了 36 天、做了 112 次合并做出来的校园塔防。\n不过今天我们不干巴巴念功能表，我想带大家把这 36 天倒回去——看看它到底是怎么从零长出来的。'
+      }
     ]
   },
   {
     title: '01 · 创意',
+    dur: 35,
+    target: '1:00',
     auto: false,
     steps: [
-      { cue: '倒带归零 · 标题与原校名', text: '一切从名字开始：上海交通大学。' },
-      { cue: '按翻页笔进第 2 步 · 暴雨换字', text: '一场暴雨把闵行校区浇透了，于是有了“海上浇透大学”。' },
-      { cue: '按翻页笔进第 3 步 · 三张映射卡', text: '核心创意就一句话：用塔防的规则，守我们自己的校园——\n校园变成地图，校园梗变成敌人，身边的人变成干员。\n反诈只是后来加进来的一层玩法。这时候还没有任何美术、地图和音乐，只有想法。' }
+      {
+        cue: '倒带归零 · 标题与「上海交通大学」',
+        text: '（等倒带停到 DAY 00）\n最先有的其实连一行代码都没有，就只是我们每天念的这六个字：上海交通大学。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：暴雨换字',
+        text: '直到有一天闵行下了一场大暴雨，把整个校区浇透了——\n灵感一响，谐音一换：「海上浇透大学」，正式挂牌！'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：三张映射卡',
+        text: '核心创意就一句话：用塔防的规则，守我们自己的校园。\n校园变地图（二餐、思源湖），校园梗变敌人（ddl、奶娃、牛来），身边人变干员（保卫处、校医院、校友）。\n反诈告警是后来叠进来的双线玩法。到这一刻，我们连一张像素画都没画，全在纸上脑暴。'
+      }
     ]
   },
   {
     title: '02 · 玩法原型',
+    dur: 45,
+    target: '1:45',
     auto: false,
     steps: [
-      { cue: '初始画面 · 单线单塔', text: '有了创意，第一件事不是画画，而是用色块验证规则能不能玩。\n第一天的版本只有一条路、一种塔和红点敌人。' },
-      { cue: '按翻页笔进第 2 步 · 地面与高台', text: '接着这一版直接演化：路改了走向，一种塔分成地面和高台两类，基地变成了两块屏。\n巡逻岗站在路上能挡两个，第三个会漏过去；石楠花雾在高台上打范围。' },
-      { cue: '按翻页笔进第 3 步 · 双入口与石墩', text: '接着是两个入口、两块屏和可以移动的石墩：石墩一放，地面敌人就绕路。' },
-      { cue: '按翻页笔进第 4 步 · 经济规则', text: '最后定下经济：思元每秒 +2，校友每 30 秒补贴 39.5。\n这些规则都定下来以后，才开始做美术。' }
+      {
+        cue: '初始画面 · v0 单线单塔红点',
+        text: '做游戏的第一铁律：千万别急着画画，先用最丑的色块跑通规则！\n看第一天版本，就一条路、一种方块塔、一堆红点——丑归丑，但它证明了「能打起来」。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：地面与高台',
+        text: '接着立刻进化：塔分成地面和高台两类，基地变成两块反诈屏。\n保卫处巡逻岗站路上最多挡 2 个，第 3 个直接开溜；高台上的石楠花雾负责范围减速——交大同学应该瞬间就懂这味道有多冲。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：双入口与石墩',
+        text: '再加两个入口和可移动石墩：石墩往路上一拍，地面敌人乖乖拐弯绕远路。'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：经济循环',
+        text: '最后把钱算明白：初始 20 思元，开战后每秒 +2，故意做到「击杀不给钱」，防止滚雪球；校友每 30 秒精准补贴 39.5 思元。\n规则全站稳了，我们才敢动手做美术。'
+      }
     ]
   },
   {
     title: '03 · 地图',
+    dur: 35,
+    target: '2:20',
     auto: false,
     steps: [
-      { cue: '初始画面 · 翻面成手绘草图', text: '规则跑通以后，我们回到组员的手绘草图来定布局：哪里是路、哪里是高台、守护点在哪。' },
-      { cue: '按翻页笔进第 2 步 · 画成标准格', text: '接着把草图画成标准格——思源湖是 18×11 格，每一格标好是道路、高台还是不可部署。' },
-      { cue: '按翻页笔进第 3 步 · 铺上地图素材', text: '最后把从“方块交大”虚拟校园里取来的实景瓦片一格一格铺上去：先铺草地和建筑，再沿着敌人的路线从五个入口把路铺到两个守护点。' }
+      {
+        cue: '初始画面 · 翻面成手绘草图',
+        text: '（看灰盒翻面成草图）\n第一步是回到组员的手绘草稿，先把哪里是路、哪里是高台、反诈屏放哪儿定死。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：画成 18×11 标准格',
+        text: '接着把草图规整成 18×11 的标准网格，每一格都写明身份证：道路、高台、水面、浮板，还是不可部署。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：方块交大瓦片铺图',
+        text: '最后请出「方块交大」虚拟校园的原生瓦片，草地、建筑一栋栋落成，再从五个入口沿敌军路线铺到两块反诈屏——\n一张熟悉的思源湖，就这么搬进了游戏里。'
+      }
     ]
   },
   {
     title: '04 · 角色美术',
+    dur: 45,
+    target: '3:05',
     auto: false,
     steps: [
-      { cue: '初始画面 · 构思角色描述', text: '以首领牛来为例。先构思角色：黄色皮毛、深灰的角、半眯的眼睛、橙红色的交通围巾、矮壮的首领身材。' },
-      { cue: '按翻页笔进第 2 步 · 高清原画', text: '按这段描述设计出一张 640×640 的高清原画。' },
-      { cue: '按翻页笔进第 3 步 · 脚本像素化', text: '然后脚本接手：把背景抠掉，在原图上把颜色减到十几种，再缩成 64×64 像素。' },
-      { cue: '按翻页笔进第 4 步 · 对齐成动画', text: '待机、走路、蓄力、出手、倒地每一帧都这样做，最后脚本把每帧的身体对齐到待机帧，动起来才不会抖。' },
-      { cue: '按翻页笔进第 5 步 · 全员流水线', text: '最后一幕是全部 22 个角色依次经过同一条流水线：抠图、减色、缩到 64×64，然后各自就位。' }
+      {
+        cue: '初始画面 · 牛来角色描述',
+        text: '角色怎么做？拿咱们的人气首领「牛来」举个例子。\n先写人设：黄外套、炭灰角、半眯呆萌眼、橙红交通围巾、矮壮身材——特征越鲜明，像素化越辨认得出。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：640×640 高清原画',
+        text: '按这段描述先出 640×640 的品红底高清原画，看着还挺憨厚。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：脚本像素化三件套',
+        text: '然后脚本上场三连击：先抠掉品红背景，把颜色压到十几种，再一刀缩成 64×64 像素——味道一下就对了。'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：对齐成 6 帧动画',
+        text: '待机、走路、蓄力、出手、倒地全套跑一遍，再把每一帧按身体基线对齐，不然跑起来会像在原地蹦迪。'
+      },
+      {
+        cue: '按翻页笔 → 第 5 步：22 个角色流水线',
+        text: '最后，全员 22 个角色排队上同一条流水线，抠图、减色、压尺寸——像下饺子一样整整齐齐各自就位。'
+      }
     ]
   },
   {
     title: '05 · 音乐（自动播放）',
+    dur: 50,
+    target: '3:55',
     auto: true,
     steps: [
       {
-        cue: '⏱ 音乐页自动播放约 48s · 不用手动步进',
-        text: '（先安静一拍多，然后音乐自动响起）\n前半段：一首曲子是一层层叠出来的。每一圈环是一件乐器，环上画的是它自己的实时波形。\n先是铺底合成器，然后每一小节加一件：电钢琴、贝斯、马林巴、鼓、808 低音、主旋律、芯片音色，第 8 件进来时 8 件一起响，这就是“异象升级”段的完整编曲。\n接着整首曲子收成一条线、展开成四条音轨，声音也同时滑到游戏开场的“值班准备”。\n后半段：战斗音乐按战况分四段，从值班准备到最后防线，节奏越来越密——看上面的节奏格，准备段一小节只有两下低音，最后防线每个八分音符都有。\n换段不硬切：等到小节线，从同一和弦位置进入，两段交叉淡化。进入“异象升级”用两小节慢慢淡入，进入“最后防线”还会加一记重音。\n从这一页开始，后面的演示都会带着轻声的游戏配乐。'
+        cue: '⏱ 自动播放约 48s · 别按翻页笔，跟着音乐讲',
+        text: '（先静一拍多，音乐自动响起）\n下面把耳朵借给我们 48 秒——配乐也是原创的，用 Logic Pro 做，96 BPM。\n每一圈光环就是一件乐器，环上跳的是它的实时波形。从铺底合成器开始，每一小节加一件：电钢琴、贝斯、马林巴、鼓、808 低音、主旋律、芯片音色——第 8 件进来，完整编曲齐奏！\n\n（等光环收成四条音轨）\n打游戏时，战况越紧音乐越密：从「值班准备」到「最后防线」，看上面的节奏格——准备段一小节只点两下低音，到最后防线每个八分音符都在敲你神经。\n最关键的是换段绝不硬切：等到小节线、从同一和弦位置交叉淡化，进最后防线还补一记重音。\n从这一页开始，后面演示都会带着轻声的原创配乐。'
       }
     ]
   },
   {
     title: '06 · 代码架构',
+    dur: 40,
+    target: '4:35',
     auto: false,
     steps: [
-      { cue: '初始画面 · 代码地图与分层', text: '先看全貌：整个项目约 2.4 万行源码，方块大小就是代码量。\n接着每一块按职责归位：上面是表现层——画面、界面、剧情、声音；中间是规则引擎，寻路、阻挡、伤害、经济、告警都在这里；临时加班复用同一套规则；最下面是账号、网站、加载这些平台代码。\n箭头全部指向规则引擎，反过来规则引擎不 import Phaser、不碰网页。' },
-      { cue: '按翻页笔进第 2 步 · 输入 → 规则 → 事件', text: '每一帧，键盘、鼠标、手柄的操作交给规则引擎，调用 update(state, dt)，它吐出一串事件——开火、击杀、漏怪、弹出邮件——画面、界面和声音只负责把事件表现出来。' },
-      { cue: '按翻页笔进第 3 步 · 一套规则四处复用', text: '正因为规则是独立的，同一份代码同时驱动主线的两个岗位、临时加班的七夜、成就判定（成就就是读规则引擎吐出的事件）和 558 个自动化测试。' }
+      {
+        cue: '初始画面 · 2.4 万行树图与分层',
+        text: '聊点硬核的：整个项目约 2.4 万行源码，方块越大代码越多。\n它们自动分成三层：表现层、规则引擎、平台层。\n我们守着一条死规矩——规则引擎绝对不 import Phaser、不碰网页 DOM，那个红叉就是专门拦它的。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：输入 → 规则 → 事件',
+        text: '每一帧，键盘、鼠标、手柄的输入喂给规则引擎，调一次 update(state, dt)，它往外吐事件：开火、击杀、漏怪、弹邮件——画面和音效只管接住事件演戏。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：一套规则四处复用',
+        text: '好处非常实在：同一份核心代码，同时驱动主线两关、临时加班七夜、26 个成就判定，还有 558 个自动化测试——真正做到「测到的就是你玩到的」。'
+      }
     ]
   },
   {
     title: '07 · 寻路算法',
+    dur: 45,
+    target: '5:20',
     auto: false,
     steps: [
-      { cue: '初始画面 · 地图变成图', text: '在程序眼里，思源湖是一张图：55 个能走的格子是节点，相邻的路连成 66 条边。地面敌人从光体出发要去化院。飞行敌人沿虚线直飞，不受石墩影响。' },
-      { cue: '按翻页笔进第 2 步 · Dijkstra', text: 'Dijkstra 算法像水波一样一圈圈往外找，找到终点前探索了 44 格。' },
-      { cue: '按翻页笔进第 3 步 · A* 对比', text: 'A* 多了一个“直线距离”的估计，优先往离终点近的方向找，只探索了 21 格，找到的路一样是 13 格。' },
-      { cue: '按翻页笔进第 4 步 · A* 岔口打分', text: 'A* 怎么决定往哪走？看小人走到这个岔口：往上和往右都已经走了 3 格（白条），再各拉一条到终点的直线（金条）：往上 6.3，往右 7.6。两根条叠起来，往上更短，A* 就先往上走。\n最后把“直线”和“真实还要走的路”并排放：直线 6.3，实际 10 格——直线从不比真实路长，所以 A* 不会因为估计而错过真正的最短路。\n游戏里地面敌人出发、每次石墩改道，都要跑一遍这个算法。' }
+      {
+        cue: '初始画面 · 思源湖变成图',
+        text: '在程序眼里，思源湖不是风景，而是一张图：55 个能走的格子是节点，相邻连通成 66 条边。地面敌人要从光体走到化院，飞行敌人则沿虚线直飞。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：Dijkstra 水波展开',
+        text: '先看 Dijkstra：像往湖里扔石头，一圈一圈老老实实往外找，摸到化院前一共翻了 44 格。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：A* 直线引导对比',
+        text: '换 A* 上场：多给它一个「到终点的直线距离」当指北针，它直奔目标方向，只翻了 21 格，效率翻倍，找到的还是那条 13 格最短路。'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：岔口打分与证明',
+        text: '具体怎么选？看这个岔口：往上和往右都走了 3 格（白条），再各拉一根直线（金条）：往上 6.3、往右 7.6，相加往上更短，果断往上。\n而且直线 6.3 永远不会比实际剩余 10 格更长——所以 A* 既偷懒省事，又绝不会错过真正的最短路。'
+      }
     ]
   },
   {
     title: '08 · 石墩规则',
+    dur: 35,
+    target: '5:55',
     auto: false,
     steps: [
-      { cue: '初始画面 · 暂放石墩', text: '二餐可以摆石墩来改变敌人的路线。但每放一块，程序都要先证明：路没被堵死。\n第一步，把石墩暂时放上去。' },
-      { cue: '按翻页笔进第 2 步 · 检查每个入口', text: '第二步，对每个入口到守护点各跑一遍 A*。' },
-      { cue: '按翻页笔进第 3 步 · 检查场上敌人', text: '第三步，对场上每个地面敌人，从它当前站的位置再跑一遍——所以敌人会当场掉头改道。' },
-      { cue: '按翻页笔进第 4 步 · 封路则拒绝', text: '如果有任何一次找不到路，比如把石墩放在致远学院门口唯一的出口上，就拒绝摆放。\n放石墩其实就是一次“带约束的图修改”，约束靠刚才的寻路算法来检查。' }
+      {
+        cue: '初始画面 · 暂放石墩带问号',
+        text: '二餐可以摆石墩戏弄敌人，但不能把人家关小黑屋。\n每次你拍下石墩，程序会先「暂放」挂个问号，当场做三步体检：'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：检查每个入口',
+        text: '先从每个入口对反诈屏各跑一遍 A*，全通亮绿勾。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：检查场上每个地面敌人',
+        text: '再从场上每个地面敌人当前脚下的格子跑一遍——全通！石墩砰地落定，敌人头顶冒个掉头箭头，乖乖绕路。'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：堵死出口直接弹回',
+        text: '但如果你使坏，想把致远学院门口唯一的出口堵死？A* 立刻报红叉，石墩原路弹回！\n说白了，这就是一次「带约束的图修改」，把关的全是刚才的寻路算法。'
+      }
     ]
   },
   {
     title: '09 · 临时加班',
+    dur: 50,
+    target: '6:45',
     auto: false,
     steps: [
-      { cue: '初始画面 · 连值七夜', text: '临时加班是剧情通关后的玩法，先从最基础的框架讲：剧情里的一关就是一夜防守，把它连成七夜，耐久整轮共用，漏怪就扣，扣光这一轮就结束。' },
-      { cue: '按翻页笔进第 2 步 · 开战前亮出随机', text: '第二层是随机：每一夜的地图在二餐和思源湖之间抽，第 2、3、5、7 夜还有水源风波，但随机全在开战前亮出，战斗里不掷骰子。' },
-      { cue: '按翻页笔进第 3 步 · 交班摊位与利息', text: '第三层是夜与夜之间。临时加班里，最后一只敌人入场后，每秒收入和校友补贴就停了。天亮时剩下的思元换成鹿币，放进钱包，拿到交我鹿的摊位上花。\n鹿币不会变回下一夜的思元，但没花完的留在钱包里，通常每 5 鹿币在下次天亮时生 1 鹿币利息，最多 5，所以要在现在花掉变强和存着生钱之间取舍。' },
-      { cue: '按翻页笔进第 4 步 · 交我贴改变摆法', text: '第四层是核心——交我贴。它不只是加数值，而是改变摆法：贴「孤勇者」，干员要散开站；撕掉换成「出门团建」，干员就要挤在一起。\n几张贴叠在一起会形成流派，比如坤坤三张贴加出门团建，就是围着坤坤抱团的打法。' },
-      { cue: '按翻页笔进第 5 步 · 无诈骗日与通关', text: '第五层是无诈骗日：守得越稳，摊位档次越高，从普通到稀有，最后能刷出改写规则的传说贴，比如「顶流」让坤坤的光环覆盖全图。\n守满七夜本周通关；交我贴只在这一轮有效，下一轮从零开始、换一套地图重新构筑。' }
+      {
+        cue: '初始画面 · 一关连成七夜',
+        text: '剧情通关后还没过瘾？我们做了个肉鸽玩法叫「临时加班」——听名字就很校园。\n把一关防守连值七夜，耐久整轮共用，扣光直接下班。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：开战前亮出随机',
+        text: '地图每夜在二餐和思源湖间抽，第 2、3、5、7 夜还有水源风波。重点是所有随机都在开战前亮出来，打架时绝不掷骰子阴人。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：摊位与复利利息',
+        text: '临时加班里，最后一只怪入场，每秒收入和校友补贴就停了。天亮后剩的思元换成「鹿币」，去交我鹿的摊位消费。通常每存 5 枚鹿币，第二天早上生 1 枚利息，最多 5 枚——现在花掉变强，还是存着吃利息？经典抉择。'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：交我贴改写摆法',
+        text: '灵魂系统是「交我贴」，它不是无聊的攻击 +5%，而是直接改你的阵型：\n贴「孤勇者」逼你干员散开站；撕掉换「出门团建」大家立刻抱成一团；再叠三张坤坤贴，就是标准的围着坤坤打配合流！'
+      },
+      {
+        cue: '按翻页笔 → 第 5 步：无诈骗日与传说贴',
+        text: '守得越稳，「无诈骗日」越高，摊位从普通、稀有刷出传说贴——比如「顶流」直接让坤坤光环盖满全图！\n撑满七夜本周通关，下一轮从零换图重来。'
+      }
     ]
   },
   {
     title: '10 · 种子',
+    dur: 40,
+    target: '7:25',
     auto: false,
     steps: [
-      { cue: '初始画面 · 一个值班编号', text: '临时加班的“随机”其实是确定的。每一轮有一个值班编号，也就是随机种子。' },
-      { cue: '按翻页笔进第 2 步 · 四条随机流', text: '它分出好几条互不影响的随机流：一条排地图和风波，一条抽开局领用，一条发告警邮件，一条摆摊位货品。\n各用各的，所以你在摊位刷新货品，不会改变后面的地图。' },
-      { cue: '按翻页笔进第 3 步 · 同编号同结果', text: '同一个编号永远得到同一轮——再输一次 1708，七夜一模一样；把 1708 换成 1780，七夜全变。' },
-      { cue: '按翻页笔进第 4 步 · 按预算搜出一夜', text: '那每夜来什么敌人呢？以 1780 的第 5 夜为例：这一夜在二餐，预算 66。\n它分成四个阶段，每个阶段有一叠手写的出怪卡，编号先把每叠洗成固定顺序，再一张张往上加。加到第四阶段，两张卡选哪张都会花到 67，超出预算 1 点，于是退回上一步，换一张便宜一点的，最后正好 66。\n总花费要落在预算的九成到十成之间，任何十秒内也不能来得太密。所以每一轮的组合都不一样，但每一夜的难度是定好的。' }
+      {
+        cue: '初始画面 · 输入值班编号 1708',
+        text: '临时加班听着很随机，其实全是被「锁死」的。\n每轮都有一个 1 到 99999 的值班编号，也就是随机种子，比如 1708。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：四条隔离随机流',
+        text: '它分出四条互不串线的随机流：排地图、抽开局、发邮件、摆摊位。各用各的，所以你在摊位疯狂刷新，绝对改不了下一夜来哪张图。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：1708 vs 1780 对比',
+        text: '再输一次 1708，七夜一模一样；只调换最后两位成 1780——刷一下，七夜全变！'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：预算 66 回溯排兵',
+        text: '每夜来什么怪也是按预算搜出来的。看 1780 第 5 夜，预算 66：四叠出怪卡洗好顺序往下抽，第 4 阶段超预算到 67？立刻退一步换张便宜卡，正好凑齐 66！\n每轮组合都新鲜，但难度牢牢可控。'
+      }
     ]
   },
   {
     title: '11 · 测试',
+    dur: 35,
+    target: '8:00',
     auto: false,
     steps: [
-      { cue: '初始画面 · 558 个自动化测试', text: '规则写出来以后，怎么知道它是对的？我们把规则写成了 558 个自动化测试，屏幕上滚过的是真实的测试名，比如“前方石墩迫使敌人立即掉头”“同一值班编号得到同样的地图”。' },
-      { cue: '按翻页笔进第 2 步 · 分模块覆盖', text: '测试覆盖每一块代码，规则引擎最多，158 个。' },
-      { cue: '按翻页笔进第 3 步 · 自动重跑与合并门槛', text: '每次有人提交改动，GitHub 会自动依次跑：地图数据核对、全部测试、两套网站构建、两站隔离检查，再检查 PR 描述有没有写全。\n任何一步没过，比如测试挂了，这个改动就合并不了，修好重跑全部通过才能合并。' }
+      {
+        cue: '初始画面 · 558 个真实测试滚屏',
+        text: '规则写得再花哨，怎么敢保证不翻车？我们写了 558 个自动化测试，屏幕上滚过的全是真测试名，比如「前方石墩迫使敌人立即掉头」「同编号得到同样的地图」。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：分模块覆盖',
+        text: '每个模块都有守门员，核心规则引擎最多，足足 158 个。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：CI 流水线合并门槛',
+        text: '每次有人提代码，GitHub 自动跑完地图核对、558 个测试、两套构建、隔离和 PR 描述检查。\n但凡挂了一项，合并口直接锁死，修好全绿才放行。'
+      }
     ]
   },
   {
     title: '12 · 人和 AI',
+    dur: 45,
+    target: '8:45',
     auto: false,
     steps: [
-      { cue: '初始画面 · 人写需求', text: '这个项目大量用 AI 写代码，但流程是人定的。上面一行是人，下面一行是 AI，中间是主线。\n人先写需求和验收标准。' },
-      { cue: '按翻页笔进第 2 步 · AI 写代码', text: 'AI 从最新的主线拉出一个分支写代码。' },
-      { cue: '按翻页笔进第 3 步 · 写清说明', text: '写完要附一份说明：改了什么、实际验证了什么、还有什么没测、对应哪条需求。' },
-      { cue: '按翻页笔进第 4 步 · 人来审查与修复', text: '人逐行审查，必须修复的问题直接标在那一行上，AI 修好再提交。' },
-      { cue: '按翻页笔进第 5 步 · 试玩后合并 · 112 次', text: '最后由负责人试玩，满意了才合并回主线。36 天里这样合并了 112 次。\nAI 生成的代码不等于正确的代码，所以每一步都要有人验证。' }
+      {
+        cue: '初始画面 · 人写需求与验收标准',
+        text: '顺便说说大家最关心的 AI Coding。这个项目大量让 AI 写代码，但方向盘始终在人手里。\n第一步永远是人：写清需求和验收标准。'
+      },
+      {
+        cue: '按翻页笔 → 第 2 步：AI 分支开发',
+        text: 'AI 从最新主线拉出专属分支去写实现、补测试。'
+      },
+      {
+        cue: '按翻页笔 → 第 3 步：四段式说明',
+        text: '交作业必须写清四件事：改了啥、实测了啥、还有啥没测、对应哪个需求——不准报喜不报忧。'
+      },
+      {
+        cue: '按翻页笔 → 第 4 步：人逐行审查与修复',
+        text: '人类逐行 Code Review，遇到硬伤直接标在那一行写「合并前必须修复」，AI 修完再交卷。'
+      },
+      {
+        cue: '按翻页笔 → 第 5 步：试玩合并 · 36 天 112 次',
+        text: '最后由负责人真机试玩，满意了才合并回主线。36 天里我们就这样合并了 112 次。\n记住一句话：AI 生成的代码，绝不等于正确的代码。'
+      }
     ]
   },
   {
     title: '13 · 成品',
+    dur: 40,
+    target: '9:25',
     auto: false,
     steps: [
       {
         cue: '⏱ 第 1 步自动连播全部成品展示（约 26s）',
-        text: '从两张校园地图开始，我们做了 8 名干员、14 种来敌、18 封战斗邮件。\n看这封免罚券通知，链接写的是校内网址，实际却跳到外部网站。\n还有 58 张交我贴、26 项成就和 15 段原创配乐。\n桌面端、平板和手机都能玩，支持键盘、手柄和触屏操作。\n除了完整剧情，还有临时加班。'
+        text: '（跟着画面快节奏配音，别按翻页笔）\n回头看一眼成品清单：两张校园实景图、8 名干员、14 种校园来敌、18 封战斗邮件——\n注意看这封「图书馆免罚券」，表面写着校内域名，实际链接却跳去可疑外站！\n还有 58 张交我贴、26 项成就、15 段原创配乐！\n桌面、平板、手机全端适配，键盘、手柄、触屏都能操作——顺带诚实坦白一句，目前暂不支持 HarmonyOS NEXT。\n除了完整剧情，还有耐玩的七夜「临时加班」。'
       },
       {
-        cue: '按翻页笔进第 2 步 · 欢迎来玩与线上挑战',
-        text: '下一步想做线上挑战，让大家用同一个值班编号，比比谁守得久。欢迎大家来玩！'
+        cue: '按翻页笔 → 第 2 步：欢迎来玩与线上挑战',
+        text: '下一步我们想做「线上挑战」：大家输入同一个值班编号，比比谁在深夜守得更久。\n欢迎大家扫码上岗，亲自试试！'
       }
     ]
   },
   {
     title: '结尾',
+    dur: 15,
+    target: '9:40',
     auto: false,
     steps: [
-      { cue: '终页 · 天亮了，交班', text: '从一个名字、一张手绘草图开始，到色块原型、地图、角色、音乐，再到寻路算法和可复现的种子——\n这就是「海上浇透大学」的制作过程。谢谢大家。' }
+      {
+        cue: '终页 · 天亮了，交班',
+        text: '从一个下雨天的谐音梗、一张手绘草图，走到 558 个测试和可复现的种子——\n天亮了，交班！这就是「海上浇透大学」，谢谢老师和各位同学！'
+      }
     ]
   }
 ];
 
 const TOTAL_SLIDES = DECK.length;
 const TARGET_SEC = 600;
-const FS_KEY = 'night-shift-cue-fs';
+const FS_KEY = 'night-shift-cue-fs-v2';
 
 const $ = id => document.getElementById(id);
 const topPg = $('topPg'), topName = $('topName'), progBar = $('progBar');
-const slideTitle = $('slideTitle'), stepBadge = $('stepBadge'), stepsList = $('stepsList'), nextPreview = $('nextPreview');
+const slideTitle = $('slideTitle'), paceBadge = $('paceBadge'), stepBadge = $('stepBadge');
+const stepsList = $('stepsList'), nextPreview = $('nextPreview');
 const prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), mainEl = $('main');
 const tocBtn = $('tocBtn'), tocSheet = $('tocSheet'), tocClose = $('tocClose'), tocList = $('tocList');
 const timerBtn = $('timerBtn'), resetBtn = $('resetBtn');
@@ -551,17 +839,18 @@ const fsDown = $('fsDown'), fsUp = $('fsUp');
 
 let curSlide = 0, curStep = 0;
 
-// 字号记忆
-let cueFs = Math.min(34, Math.max(18, parseInt(localStorage.getItem(FS_KEY) || '22', 10) || 22));
+// 字号记忆（横屏默认 21px，竖屏默认 22px）
+const defaultFs = () => (matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? 21 : 22);
+let cueFs = Math.min(32, Math.max(16, parseInt(localStorage.getItem(FS_KEY) || String(defaultFs()), 10) || defaultFs()));
 function applyFs() {
   document.documentElement.style.setProperty('--cue-fs', cueFs + 'px');
   localStorage.setItem(FS_KEY, String(cueFs));
 }
 applyFs();
-fsDown.addEventListener('click', () => { cueFs = Math.max(18, cueFs - 2); applyFs(); });
-fsUp.addEventListener('click', () => { cueFs = Math.min(34, cueFs + 2); applyFs(); });
+fsDown.addEventListener('click', () => { cueFs = Math.max(16, cueFs - 2); applyFs(); });
+fsUp.addEventListener('click', () => { cueFs = Math.min(32, cueFs + 2); applyFs(); });
 
-// 计时器（默认 10 分钟提醒）
+// 计时器（10 分钟提醒：8 分钟变黄，10 分钟变红）
 let elapsed = 0, timerId = null, lastTick = 0;
 function fmtTime(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -613,7 +902,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && timerId) wake();
 });
 
-// 进度计算
+// 总进度计算
 const totalUnits = DECK.reduce((sum, s) => sum + s.steps.length, 0);
 function currentUnitIndex() {
   let acc = 0;
@@ -636,6 +925,7 @@ function render(scroll = true) {
   topPg.textContent = `${curSlide + 1}/${TOTAL_SLIDES}`;
   topName.textContent = s.title;
   slideTitle.textContent = `第 ${curSlide + 1} 页 · ${s.title}`;
+  paceBadge.textContent = `建议 ${s.dur}s · 目标 ${s.target}`;
   if (s.auto) {
     stepBadge.textContent = '自动播放';
     stepBadge.className = 'badge auto';
@@ -676,7 +966,7 @@ function render(scroll = true) {
 
   if (curSlide < TOTAL_SLIDES - 1) {
     nextPreview.style.display = '';
-    nextPreview.innerHTML = `下一页预告：<b>${curSlide + 2}. ${DECK[curSlide + 1].title}</b>`;
+    nextPreview.innerHTML = `下一页预告：<b>${curSlide + 2}. ${DECK[curSlide + 1].title}</b>（目标 ${DECK[curSlide + 1].target}）`;
   } else {
     nextPreview.style.display = 'none';
   }
@@ -684,13 +974,15 @@ function render(scroll = true) {
   const atStart = curSlide === 0 && curStep === 0;
   const atEnd = curSlide === TOTAL_SLIDES - 1 && curStep === nSteps - 1;
   prevBtn.disabled = atStart;
-  prevBtn.textContent = curStep > 0 ? '← 上一步' : '← 上一页';
+  prevBtn.innerHTML = curStep > 0 ? '← 上一步' : '← 上一页';
   nextBtn.disabled = atEnd;
-  nextBtn.textContent = atEnd
-    ? '已到结尾'
-    : curStep < nSteps - 1
-      ? `下一步 (${curStep + 2}/${nSteps}) →`
-      : `下一页 →`;
+  if (atEnd) {
+    nextBtn.innerHTML = '已到结尾';
+  } else if (curStep < nSteps - 1) {
+    nextBtn.innerHTML = `下一步 →<span class="sub">${curStep + 2} / ${nSteps}</span>`;
+  } else {
+    nextBtn.innerHTML = `下一页 →<span class="sub">${curSlide + 2}/${TOTAL_SLIDES}</span>`;
+  }
 
   history.replaceState(null, '', `#${curSlide + 1}.${curStep + 1}`);
   if (scroll) {
@@ -721,7 +1013,7 @@ addEventListener('keydown', e => {
   else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); goPrev(); }
 });
 
-// 拇指左右滑动切换
+// 左右滑动切换
 let touchX = null, touchY = null;
 mainEl.addEventListener('touchstart', e => {
   if (e.touches.length !== 1) return;
@@ -745,7 +1037,7 @@ function openToc() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'toc-item' + (i === curSlide ? ' cur' : '');
-    const cnt = s.auto ? '自动播放' : s.steps.length > 1 ? `${s.steps.length} 步` : '1 页';
+    const cnt = s.auto ? `自动 · ${s.target}` : `${s.steps.length}步 · ${s.target}`;
     btn.innerHTML = `<span class="left"><span class="idx">${i + 1}</span><span class="ttl">${s.title}</span></span><span class="cnt">${cnt}</span>`;
     btn.addEventListener('click', () => {
       curSlide = i;
