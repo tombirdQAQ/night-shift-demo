@@ -74,56 +74,90 @@
     }
   }
 
-  function play() {
-    timers.forEach(clearTimeout); timers = [];
-    stage.className = 'mapsl-stage'; svg.classList.remove('draw', 'fade');
-    build(); step(-1);
-    const cells = [...cellsBox.children], tiles = [...tilesBox.children], slots = [...marksBox.children];
+  const order = [...Array(N).keys()].sort((a, b) => ((a % C) + Math.floor(a / C)) - ((b % C) + Math.floor(b / C)));
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
-    // ① 原型翻面成草图
-    at(1.0, () => { step(0); stage.classList.add('flipped'); });
-    // ② 画格线、按类型填格
-    at(3.4, () => { step(1); svg.classList.add('draw'); });
-    at(4.3, () => stage.classList.add('sketch-dim'));
-    const order = [...Array(N).keys()].sort((a, b) => ((a % C) + Math.floor(a / C)) - ((b % C) + Math.floor(b / C)));
-    order.forEach((t, i) => at(4.4 + i * 0.011, () => cells[t].classList.add('on')));
-    // ③ 铺素材：先草地、高台和建筑，再沿路线铺道路
-    const T0 = 7.6;
-    at(T0, () => { step(2); stage.classList.add('tiling', 'sketch-gone'); });
-    const ground = order.filter(t => !ROAD.has(t) && lmOf(t) < 0);
-    ground.forEach((t, i) => at(T0 + 0.2 + i * 0.02, () => tiles[t].classList.add('in')));
-    // 地标：先闪一下占地虚线框，再把建筑切成一层层从上方落下叠好
-    const lmStart = T0 + 0.5 + ground.length * 0.02;
-    LM.forEach(([c, r, w, h], i) => {
-      const t0 = lmStart + i * 0.5, n = h * 3, sh = h * ch / n;
-      at(t0, () => {
-        const box = document.createElement('div'); box.className = 'lm plan';
-        Object.assign(box.style, { left: c * cw + 'px', top: r * ch + 'px', width: w * cw + 'px', height: h * ch + 'px' });
-        for (let k = 0; k < n; k++) {
-          const sl = document.createElement('i'); sl.className = 'sl';
-          Object.assign(sl.style, { top: k * sh + 'px', height: sh + 1 + 'px', backgroundPosition: `${-c * cw}px ${-(r * ch + k * sh)}px` });
-          box.appendChild(sl);
-        }
-        lmsBox.appendChild(box);
-        const sls = [...box.querySelectorAll('.sl')].reverse();
-        sls.forEach((sl, k) => at(0.25 + k * 0.045, () => sl.classList.add('in')));
-        at(0.25 + n * 0.045 + 0.2, () => box.classList.remove('plan'));
-      });
-    });
-    const roadStart = lmStart + LM.length * 0.5 + 0.6;
-    roadOrder.forEach((t, i) => at(roadStart + i * 0.05, () => tiles[t].classList.add('in')));
-    const end = roadStart + roadOrder.length * 0.05 + 0.4;
-    at(end, () => { stage.classList.add('cells-gone'); svg.classList.add('fade'); });
-    // 入口与守护点
-    const mark = (tile, cls, text, d) => at(end + d, () => {
-      const el = slots[tile]; el.className = `mk ${cls} in`; el.innerHTML = `<b>${text}</b>`;
-    });
-    M.gates.forEach((g, i) => mark(g.tile, 'gate', g.name, 0.3 + i * 0.25));
-    M.screens.forEach((s, i) => mark(s.tile, 'goal', `${s.name} · 守护点`, 0.9 + i * 0.25));
-    at(end + 1.4, () => { stage.classList.add('done'); step(3); });
+  function resetBoard() {
+    stage.className = 'mapsl-stage'; svg.classList.remove('draw', 'fade');
+    build();
   }
 
-  slide.addEventListener('enter', play);
-  slide.addEventListener('leave', () => { timers.forEach(clearTimeout); timers = []; });
-  if (slide.classList.contains('active')) play();
+  function applyCellsInstant() {
+    const cells = [...cellsBox.children];
+    stage.classList.add('flipped', 'sketch-dim');
+    svg.classList.add('draw');
+    svg.classList.remove('fade');
+    cells.forEach(c => c.classList.add('on'));
+  }
+
+  function goStage(k) {
+    clearTimers();
+    if (!cellsBox.children.length) build();
+    const cells = [...cellsBox.children], tiles = [...tilesBox.children], slots = [...marksBox.children];
+    step(k);
+
+    if (k === 0) {
+      resetBoard();
+      at(0.35, () => stage.classList.add('flipped'));
+      return;
+    }
+
+    if (k === 1) {
+      const wasFlipped = stage.classList.contains('flipped');
+      stage.className = 'mapsl-stage flipped';
+      if (!wasFlipped) build();
+      const cs = [...cellsBox.children];
+      cs.forEach(c => c.classList.remove('on'));
+      [...tilesBox.children].forEach(t => t.classList.remove('in'));
+      lmsBox.innerHTML = '';
+      [...marksBox.children].forEach(s => { s.className = 'mk-slot'; s.innerHTML = ''; });
+      svg.classList.remove('draw', 'fade');
+      void stage.offsetWidth;
+      svg.classList.add('draw');
+      at(0.55, () => stage.classList.add('sketch-dim'));
+      order.forEach((t, i) => at(0.65 + i * 0.011, () => cs[t].classList.add('on')));
+      return;
+    }
+
+    if (k === 2) {
+      stage.className = 'mapsl-stage';
+      build();
+      applyCellsInstant();
+      const ts = [...tilesBox.children], slsAll = [...marksBox.children];
+      stage.classList.add('tiling', 'sketch-gone');
+      const ground = order.filter(t => !ROAD.has(t) && lmOf(t) < 0);
+      ground.forEach((t, i) => at(0.15 + i * 0.018, () => ts[t].classList.add('in')));
+      const lmStart = 0.4 + ground.length * 0.018;
+      LM.forEach(([c, r, w, h], i) => {
+        const t0 = lmStart + i * 0.45, n = h * 3, sh = h * ch / n;
+        at(t0, () => {
+          const box = document.createElement('div'); box.className = 'lm plan';
+          Object.assign(box.style, { left: c * cw + 'px', top: r * ch + 'px', width: w * cw + 'px', height: h * ch + 'px' });
+          for (let j = 0; j < n; j++) {
+            const sl = document.createElement('i'); sl.className = 'sl';
+            Object.assign(sl.style, { top: j * sh + 'px', height: sh + 1 + 'px', backgroundPosition: `${-c * cw}px ${-(r * ch + j * sh)}px` });
+            box.appendChild(sl);
+          }
+          lmsBox.appendChild(box);
+          const sls = [...box.querySelectorAll('.sl')].reverse();
+          sls.forEach((sl, j) => at(0.2 + j * 0.04, () => sl.classList.add('in')));
+          at(0.2 + n * 0.04 + 0.18, () => box.classList.remove('plan'));
+        });
+      });
+      const roadStart = lmStart + LM.length * 0.45 + 0.5;
+      roadOrder.forEach((t, i) => at(roadStart + i * 0.045, () => ts[t].classList.add('in')));
+      const end = roadStart + roadOrder.length * 0.045 + 0.35;
+      at(end, () => { stage.classList.add('cells-gone'); svg.classList.add('fade'); });
+      const mark = (tile, cls, text, d) => at(end + d, () => {
+        const el = slsAll[tile]; el.className = `mk ${cls} in`; el.innerHTML = `<b>${text}</b>`;
+      });
+      M.gates.forEach((g, i) => mark(g.tile, 'gate', g.name, 0.25 + i * 0.22));
+      M.screens.forEach((s, i) => mark(s.tile, 'goal', `${s.name} · 守护点`, 0.8 + i * 0.22));
+      at(end + 1.25, () => { stage.classList.add('done'); step(3); });
+    }
+  }
+
+  slide.addEventListener('step', e => goStage(e.detail));
+  slide.addEventListener('leave', clearTimers);
+  if (slide.classList.contains('active')) goStage(Number(slide.dataset.k || 0));
 })();

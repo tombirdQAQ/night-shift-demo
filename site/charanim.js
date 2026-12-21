@@ -61,47 +61,95 @@
     const [x, y] = frameXY(n); g.clearRect(0, 0, 640, 640); g.imageSmoothingEnabled = false; g.drawImage(sheet, x, y, 64, 64, 0, 0, 640, 640);
   }
 
-  function play() {
-    timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(anim);
-    try { prepare(); } catch (e) { console.warn('需要用本地服务器打开才能处理图片', e); }
-    step(-1); body.innerHTML = ''; sw.innerHTML = ''; framesBox.innerHTML = ''; framesBox.className = 'frames'; castGrid.innerHTML = ''; runners.innerHTML = '';
-    promptBox.className = 'prompt'; art.className = 'artbox'; cast.className = 'cast'; say(''); g.clearRect(0, 0, 640, 640);
+  const clearTimers = () => {
+    timers.forEach(clearTimeout); timers = [];
+    cancelAnimationFrame(anim); anim = null;
+  };
+  const promptText = LINES.join('\n');
 
-    // ① 写描述：逐字打出
-    at(0.6, () => { step(0); promptBox.classList.add('on'); });
-    const text = LINES.join('\n'); let k = 0;
-    for (let i = 0; i <= text.length; i++) at(0.9 + i * 0.05, () => { body.innerHTML = text.slice(0, ++k) + '<span class="cur"></span>'; });
-    // ② AI 原图
-    const T2 = 0.9 + text.length * 0.05 + 0.5;
-    at(T2, () => { step(1); g.drawImage(ai, 0, 0, 640, 640); art.classList.add('on', 'reveal'); say('原画 · 640 × 640'); });
-    // ③ 脚本像素化
-    const T3 = T2 + 2.2;
-    at(T3, () => { step(2); if (keyed) show(keyed); art.classList.remove('reveal'); say('抠掉背景'); });
-    at(T3 + 1.1, () => {
-      if (quant) show(quant); say(`减到 ${palette?.length ?? 14} 种颜色`);
-      (palette ?? []).forEach(([r, gg, b], i) => { const el = document.createElement('i'); el.style.background = `rgb(${r},${gg},${b})`; el.style.animationDelay = `${i * 40}ms`; sw.appendChild(el); });
-    });
-    [256, 128, 96, 64].forEach((s, i) => at(T3 + 2.3 + i * 0.45, () => { if (quant) downscale(s); say(`缩小到 ${s} × ${s}`); }));
-    at(T3 + 4.4, () => { drawFrame(ART.units.bull.frames.idle); art.classList.add('grid'); say('游戏内 · 64 × 64'); });
-    // ④ 拆帧、对齐、动起来
-    const T4 = T3 + 5.6;
-    at(T4, () => { step(3); promptBox.classList.add('off'); sw.innerHTML = ''; art.classList.remove('grid'); });
-    FRAMES.forEach(([f, name], i) => at(T4 + 0.3 + i * 0.22, () => {
-      const box = document.createElement('div'); box.className = 'fr in';
-      const s = makeSpr('bull'); s.dataset.frame = f; setFrame(s, ART.units.bull.frames[f]); box.appendChild(s);
-      box.insertAdjacentHTML('beforeend', `<span>${name}</span>`); framesBox.appendChild(box);
-    }));
-    at(T4 + 1.8, () => { framesBox.classList.add('base'); say('按身体对齐每一帧'); });
-    at(T4 + 2.4, () => {
-      say('牛来 · 动起来');
-      const seq = ['idle', 'walk', 'walk2', 'walk', 'walk2', 'windup', 'action', 'action', 'idle'].map(f => ART.units.bull.frames[f]);
-      let t0 = performance.now();
-      const loop = now => { anim = requestAnimationFrame(loop); drawFrame(seq[Math.floor((now - t0) / 200) % seq.length]); };
-      anim = requestAnimationFrame(loop);
-    });
-    // 全员
-    const T5 = T4 + 6;
-    at(T5, () => { step(4); cancelAnimationFrame(anim); cast.classList.add('on'); runAll(); });
+  function showPromptInstant() {
+    promptBox.className = 'prompt on';
+    body.innerHTML = promptText + '<span class="cur"></span>';
+  }
+
+  function showArtInstant() {
+    g.drawImage(ai, 0, 0, 640, 640);
+    art.className = 'artbox on';
+    say('原画 · 640 × 640');
+  }
+
+  function goStage(sIdx) {
+    clearTimers();
+    try { prepare(); } catch (e) { console.warn('需要用本地服务器打开才能处理图片', e); }
+    step(sIdx);
+    sw.innerHTML = ''; framesBox.innerHTML = ''; framesBox.className = 'frames';
+    castGrid.innerHTML = ''; runners.innerHTML = ''; cast.className = 'cast';
+
+    if (sIdx === 0) {
+      art.className = 'artbox'; say(''); g.clearRect(0, 0, 640, 640);
+      promptBox.className = 'prompt on'; body.innerHTML = '';
+      let k = 0;
+      for (let i = 0; i <= promptText.length; i++) {
+        at(0.15 + i * 0.045, () => { body.innerHTML = promptText.slice(0, ++k) + '<span class="cur"></span>'; });
+      }
+      return;
+    }
+
+    if (sIdx === 1) {
+      showPromptInstant();
+      g.drawImage(ai, 0, 0, 640, 640);
+      art.className = 'artbox on reveal';
+      say('原画 · 640 × 640');
+      return;
+    }
+
+    if (sIdx === 2) {
+      showPromptInstant();
+      art.className = 'artbox on';
+      if (keyed) show(keyed); else showArtInstant();
+      say('抠掉背景');
+      at(0.95, () => {
+        if (quant) show(quant);
+        say(`减到 ${palette?.length ?? 14} 种颜色`);
+        (palette ?? []).forEach(([r, gg, b], i) => {
+          const el = document.createElement('i');
+          el.style.background = `rgb(${r},${gg},${b})`;
+          el.style.animationDelay = `${i * 40}ms`;
+          sw.appendChild(el);
+        });
+      });
+      [256, 128, 96, 64].forEach((sz, i) => at(2.0 + i * 0.42, () => { if (quant) downscale(sz); say(`缩小到 ${sz} × ${sz}`); }));
+      at(3.9, () => { drawFrame(ART.units.bull.frames.idle); art.classList.add('grid'); say('游戏内 · 64 × 64'); });
+      return;
+    }
+
+    if (sIdx === 3) {
+      promptBox.className = 'prompt off';
+      art.className = 'artbox on';
+      drawFrame(ART.units.bull.frames.idle);
+      FRAMES.forEach(([f, name], i) => at(0.15 + i * 0.18, () => {
+        const box = document.createElement('div'); box.className = 'fr in';
+        const s = makeSpr('bull'); s.dataset.frame = f; setFrame(s, ART.units.bull.frames[f]); box.appendChild(s);
+        box.insertAdjacentHTML('beforeend', `<span>${name}</span>`); framesBox.appendChild(box);
+      }));
+      at(1.4, () => { framesBox.classList.add('base'); say('按身体对齐每一帧'); });
+      at(1.9, () => {
+        say('牛来 · 动起来');
+        const seq = ['idle', 'walk', 'walk2', 'walk', 'walk2', 'windup', 'action', 'action', 'idle'].map(f => ART.units.bull.frames[f]);
+        const t0 = performance.now();
+        const loop = now => { anim = requestAnimationFrame(loop); drawFrame(seq[Math.floor((now - t0) / 200) % seq.length]); };
+        anim = requestAnimationFrame(loop);
+      });
+      return;
+    }
+
+    if (sIdx === 4) {
+      promptBox.className = 'prompt off';
+      art.className = 'artbox';
+      say('');
+      cast.className = 'cast on';
+      runAll();
+    }
   }
   /* 全员流水线：每个角色从左边以“原画”形态（大、糊、带底色）进场，依次过抠图、减色、64×64 三道闸，出来就是游戏里的精灵，再飞到自己的格子 */
   const runners = cast.querySelector('.runners'), countEl = cast.querySelector('.cast-count b');
@@ -144,7 +192,11 @@
   // 抠图和减色比较耗时：图片一加载完就在空闲时算好，翻页时不卡
   const warm = () => { if (ai.complete && sheet.complete) (window.requestIdleCallback || setTimeout)(() => { try { prepare(); } catch {} }); };
   ai.addEventListener('load', warm); sheet.addEventListener('load', warm); warm();
-  slide.addEventListener('enter', play);
-  slide.addEventListener('leave', () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(anim); runners.innerHTML = ''; });
-  if (slide.classList.contains('active')) (ai.complete && sheet.complete) ? play() : addEventListener('load', play, { once: true });
+  slide.addEventListener('step', e => goStage(e.detail));
+  slide.addEventListener('leave', clearTimers);
+  slide.addEventListener('leave', () => { runners.innerHTML = ''; });
+  if (slide.classList.contains('active')) {
+    const start = () => goStage(Number(slide.dataset.k || 0));
+    (ai.complete && sheet.complete) ? start() : addEventListener('load', start, { once: true });
+  }
 })();

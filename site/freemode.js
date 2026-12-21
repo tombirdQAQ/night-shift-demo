@@ -44,11 +44,12 @@
   const nightCard = (p, n) => `<b>第 ${n} 夜</b><div class="thumb" style="background-image:url(${MAP_IMG[p.map]})"></div>` +
     (p.special ? `<div class="sp">${icon(SP_ICON[p.special])}${SP_NAME[p.special]}</div>` : `<div class="sp none">无风波</div>`);
   const helpers = (slide) => {
-    const qs = [...slide.querySelectorAll('ol li')]; let timers = [];
+    const qs = [...slide.querySelectorAll('ol li')]; let timers = [], intervals = [];
     return {
       at: (s, fn) => timers.push(setTimeout(fn, s * 1000)),
+      every: (ms, fn) => { const id = setInterval(fn, ms); intervals.push(id); return id; },
       step: i => qs.forEach((li, k) => li.className = k < i ? 'done' : k === i ? 'on' : ''),
-      stop: () => { timers.forEach(clearTimeout); timers = []; },
+      stop: () => { timers.forEach(clearTimeout); timers = []; intervals.forEach(clearInterval); intervals = []; },
     };
   };
 
@@ -121,10 +122,12 @@
         const interest = Math.min(5, Math.floor(purse / 5));
         if (!interest) return;
         sprout(interest);
-        H.at(.45, () => {
-          purse += interest; purseEl.textContent = purse; bump(coinBox);
-          const r = rel(coinBox); text(r.x + 150, r.y + 14, '+' + interest + ' 利息', 'var(--teal)');
-        });
+      });
+      H.at(t + .65, () => {
+        const interest = Math.min(5, Math.floor(purse / 5));
+        if (!interest) return;
+        purse += interest; purseEl.textContent = purse; bump(coinBox);
+        const r = rel(coinBox); text(r.x + 150, r.y + 14, '+' + interest + ' 利息', 'var(--teal)');
       });
       H.at(t + 1.25, () => setPurse(purse + gain, gain)); countDays(toDays, t + .9);
     }
@@ -183,8 +186,8 @@
     function setAura(c0, r0, c1, r1) { Object.assign(aura.style, { left: 17 + c0 * 64 + 'px', top: 22 + r0 * 64 + 'px', width: (c1 - c0 + 1) * 64 + 'px', height: (r1 - r0 + 1) * 64 + 'px', opacity: 1 }); }
     function setTier(cls, label) { tier.className = 'tier flip ' + cls; tier.textContent = label; stall.classList.toggle('leg', cls === 'leg'); }
 
-    function play() {
-      H.stop(); H.step(-1); fx.innerHTML = ''; unitsBox.innerHTML = ''; foes.innerHTML = ''; goods.innerHTML = '';
+    function resetBoardBase() {
+      fx.innerHTML = ''; unitsBox.innerHTML = ''; foes.innerHTML = ''; goods.innerHTML = '';
       for (const k in units) delete units[k];
       purse = 0; days = 0; purseEl.textContent = '0'; daysEl.textContent = '0'; setHp(10);
       [hpBox, coinBox, fraudBox, stall, desk, board].forEach(el => el.classList.remove('in'));
@@ -194,110 +197,149 @@
       track.innerHTML = PLAN.map((_, i) => `<div class="nt" style="z-index:${i ? 6 - i : 7}"><b>第 ${i + 1} 夜</b><div class="thumb" style="background-image:url(img/dining-hall-gameplay.png)"></div><div class="sp"></div></div>`).join('');
       nts = [...track.children];
       hero.getAnimations().forEach(a => a.cancel()); hero.style.opacity = 0; hero.classList.remove('small');
+    }
 
-      /* ① 基础框架：剧情的一关 = 一夜 → 连成七夜，耐久整轮共用 */
-      H.at(.3, () => H.step(0));
-      H.at(.4, () => hero.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1.03)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 500, fill: 'forwards', easing: 'ease-out' }));
-      // 大图等比例缩进第 1 夜卡片的缩略图位置（缩略图用同一张图），卡框在落地前淡入，落地即交接，没有硬切
-      H.at(1.6, () => {
-        const c = rel(nts[0].querySelector('.thumb')), k = c.w / 600;
-        hero.classList.add('small');
-        const a = hero.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translate(${c.x - 308}px,${c.y - 150 - (380 * k - c.h) / 2}px) scale(${k})` }],
-          { duration: 650, fill: 'forwards', easing: 'cubic-bezier(.6,0,.2,1)' });
-        a.onfinish = () => { hero.getAnimations().forEach(x => x.cancel()); hero.style.opacity = 0; };
-      });
-      H.at(1.95, () => nts[0].classList.add('in'));
-      // 其余六夜从第 1 夜卡片底下同时展开（像摊开一叠牌）：卡片不透明、越靠后的压得越低，移动中不会互相透出来
-      H.at(2.3, () => nts.slice(1).forEach((el, i) => {
-        el.style.zIndex = 6 - i; el.classList.add('in');
-        el.animate([{ transform: `translateX(${-(i + 1) * 176}px)`, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.25,.8,.25,1)' });
-      }));
-      H.at(3.0, () => { hpBox.classList.add('in'); nts.forEach(el => el.style.zIndex = ''); });
-      for (let n = 0; n < 7; n++) night(n, 3.4 + n * .3, 0, 0, n === 2 ? 1 : n === 5 ? 2 : 0);
-
-      /* ② 随机都在开战前亮出：地图翻成真实排程，风波落在第 2、3、5、7 夜 */
-      H.at(5.9, () => { H.step(1); nts.forEach(el => el.classList.remove('done', 'leak', 'cur')); setHp(10); bump(hpBox); });
-      const imgs = Object.values(MAP_IMG);
+    function applyTrackInstant(withPlan) {
       nts.forEach((el, i) => {
-        const th = el.querySelector('.thumb');
-        for (let k = 0; k < 8 + i * 2; k++) H.at(6.0 + k * .065, () => th.style.backgroundImage = `url(${imgs[k % 2]})`);
-        H.at(6.0 + (8 + i * 2) * .065, () => { th.style.backgroundImage = `url(${MAP_IMG[PLAN[i].map]})`; el.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 250 }); });
+        el.classList.add('in'); el.style.zIndex = '';
+        if (withPlan) {
+          el.querySelector('.thumb').style.backgroundImage = `url(${MAP_IMG[PLAN[i].map]})`;
+          if (PLAN[i].special) {
+            el.querySelector('.sp').innerHTML = `${icon(SP_ICON[PLAN[i].special])}<span>${SP_NAME[PLAN[i].special]}</span>`;
+          }
+        }
       });
-      PLAN.forEach((p, i) => p.special && H.at(7.6 + [1, 2, 4, 6].indexOf(i) * .28, () => {
-        nts[i].querySelector('.sp').innerHTML = `${icon(SP_ICON[p.special])}<span>${SP_NAME[p.special]}</span><i class="ring"></i><i class="ring" style="animation-delay:.2s"></i>`;
-      }));
+      hpBox.classList.add('in');
+    }
 
-      /* ③ 天亮结算：剩下的思元换利息，到交我鹿的摊位上花 */
-      H.at(9.0, () => { H.step(2); coinBox.classList.add('in'); fraudBox.classList.add('in'); });
-      night(0, 9.3, 7, 12);
-      H.at(10.6, () => { stall.classList.add('in'); desk.classList.add('in'); board.classList.add('in'); });
-      H.at(10.8, () => {
-        stock(['loner', 'early', 'crazyThursday']);
-        foes.append(makeSpr('scholar', 'walk'), makeSpr('deadline', 'walk')); foes.lastChild.style.animationDelay = '-3.5s';
-      });
-      buy('loner', 0, 11.6);
+    function putSlot(si, key) {
+      const s = slots[si];
+      s.dataset.k = key; s.innerHTML = stk(key); s.classList.toggle('gold', STK[key][2] === 'leg');
+    }
 
-      /* ④ 交我贴改变摆法：孤勇者要散开站 → 撕掉换出门团建要挤在一起 → 坤坤三张贴叠成抱团流派 */
-      H.at(12.6, () => H.step(3));
-      H.at(12.6, () => place('basic', 'basic', 1, 1)); H.at(12.75, () => place('counselor', 'counselor', 6, 0)); H.at(12.9, () => place('dove', 'dove', 4, 3));
-      ['basic', 'counselor', 'dove'].forEach((id, i) => H.at(13.4 + i * .15, () => hit(id, '+32.5%')));
-      night(1, 14.5, 10, 26);
-      H.at(15.6, () => stock(['teamBuilding', 'finalsEve', 'laborHours']));
-      tear(0, 16.2);
-      H.at(16.6, () => { slots[0].classList.remove('glow'); });
-      buy('teamBuilding', 0, 16.9);
-      H.at(17.9, () => { move('basic', 3, 1); move('counselor', 4, 1); move('dove', 5, 1); });
-      H.at(18.6, () => hit('basic', '+15%', 18)); H.at(18.75, () => hit('counselor', '+30%', -30)); H.at(18.9, () => hit('dove', '+15%', 18));
-      night(2, 19.4, 15, 39);
-      H.at(20.5, () => stock(['practice', 'fans', 'center']));
-      buy('practice', 1, 21.1); buy('fans', 2, 21.5); buy('center', 3, 21.9);
-      H.at(22.9, () => { move('counselor', 3, 0); place('medic', 'medic', 5, 0); });
-      H.at(23.2, () => place('kunkun', 'kunkun', 4, 1));
-      H.at(23.6, () => setAura(3, 0, 5, 2));
-      H.at(24.2, () => {
-        [0, 1, 2, 3].forEach(i => slots[i].classList.add('glow'));
-        ['basic', 'counselor', 'dove', 'medic'].forEach(id => hit(id, '↑'));
-      });
+    function goStage(k) {
+      H.stop(); H.step(k); resetBoardBase();
 
-      /* ⑤ 无诈骗日越高，摊位越好：普通 → 稀有（四件）→ 传说（顶流：光环盖满全图） */
-      H.at(25.6, () => { H.step(4); [0, 1, 2, 3].forEach(i => slots[i].classList.remove('glow')); });
-      night(3, 25.7, 13, 58);
-      H.at(26.9, () => { setTier('rare', '稀有'); stock(['minimalist', 'piggyBank', 'revision', 'stoneSpirit']); });
-      night(4, 28.0, 14, 76);
-      H.at(29.2, () => { setTier('leg', '传说'); stock(['topStar', 'early', 'finalsEve', 'minimalist']); });
-      buy('topStar', 4, 30.5);
-      H.at(31.5, () => { place('alumni', 'alumni', 0, 3); setAura(0, 0, 7, 3); });
-      H.at(32.0, () => hit('alumni', '↑'));
+      if (k === 0) {
+        H.at(.15, () => hero.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1.03)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 480, fill: 'forwards', easing: 'ease-out' }));
+        H.at(1.25, () => {
+          const c = rel(nts[0].querySelector('.thumb')), sc = c.w / 600;
+          hero.classList.add('small');
+          const a = hero.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translate(${c.x - 308}px,${c.y - 150 - (380 * sc - c.h) / 2}px) scale(${sc})` }],
+            { duration: 600, fill: 'forwards', easing: 'cubic-bezier(.6,0,.2,1)' });
+          a.onfinish = () => { hero.getAnimations().forEach(x => x.cancel()); hero.style.opacity = 0; };
+        });
+        H.at(1.55, () => nts[0].classList.add('in'));
+        H.at(1.9, () => nts.slice(1).forEach((el, i) => {
+          el.style.zIndex = 6 - i; el.classList.add('in');
+          el.animate([{ transform: `translateX(${-(i + 1) * 176}px)`, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.25,.8,.25,1)' });
+        }));
+        H.at(2.55, () => { hpBox.classList.add('in'); nts.forEach(el => el.style.zIndex = ''); });
+        for (let n = 0; n < 7; n++) night(n, 2.9 + n * .28, 0, 0, n === 2 ? 1 : n === 5 ? 2 : 0);
+        return;
+      }
 
-      /* 守满七夜：本周通关 → 交我贴只在这一轮有效，下一轮从零开始、重新排七夜 */
-      night(5, 32.6, 15, 93); night(6, 33.2, 0, 110);
-      H.at(34.0, () => {
-        setCur(-1); H.step(5);
-        const st = document.createElement('div'); st.className = 'fw-stamp'; st.textContent = '本周通关'; fx.appendChild(st);
-      });
-      H.at(35.8, () => {
-        fx.querySelector('.fw-stamp')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
-        slots.forEach((s, i) => s.firstChild?.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(i - 2) * 14}px,240px) rotate(${(i % 2 ? 1 : -1) * 70}deg)`, opacity: 0 }], { duration: 700, delay: i * 70, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }));
-        Object.values(units).forEach(u => u.el.classList.add('poof'));
-        aura.style.opacity = 0;
-        goods.querySelectorAll('.good').forEach(g => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }));
-      });
-      H.at(36.7, () => {
-        slots.forEach(s => { s.innerHTML = ''; s.className = 'slot'; }); setTier('', '普通');
-        setHp(10); setPurse(0); purse = 0; days = 0; daysEl.textContent = '0'; bump(fraudBox);
+      if (k === 1) {
+        applyTrackInstant(false);
+        const imgs = Object.values(MAP_IMG);
         nts.forEach((el, i) => {
-          el.classList.remove('done', 'cur', 'leak');
-          el.animate([{ transform: 'none' }, { transform: 'rotateY(90deg)', offset: .5 }, { transform: 'none' }], { duration: 500, delay: i * 70 });
-          H.at(.25 + i * .07, () => {
-            const p = NEXT[i]; el.querySelector('.thumb').style.backgroundImage = `url(${MAP_IMG[p.map]})`;
-            el.querySelector('.sp').innerHTML = p.special ? `${icon(SP_ICON[p.special])}<span>${SP_NAME[p.special]}</span>` : '';
+          const th = el.querySelector('.thumb');
+          for (let j = 0; j < 8 + i * 2; j++) H.at(0.15 + j * .06, () => th.style.backgroundImage = `url(${imgs[j % 2]})`);
+          H.at(0.15 + (8 + i * 2) * .06, () => { th.style.backgroundImage = `url(${MAP_IMG[PLAN[i].map]})`; el.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 250 }); });
+        });
+        PLAN.forEach((p, i) => p.special && H.at(1.6 + [1, 2, 4, 6].indexOf(i) * .26, () => {
+          nts[i].querySelector('.sp').innerHTML = `${icon(SP_ICON[p.special])}<span>${SP_NAME[p.special]}</span><i class="ring"></i><i class="ring" style="animation-delay:.2s"></i>`;
+        }));
+        return;
+      }
+
+      if (k === 2) {
+        applyTrackInstant(true);
+        coinBox.classList.add('in'); fraudBox.classList.add('in');
+        night(0, 0.25, 7, 12);
+        H.at(1.4, () => { stall.classList.add('in'); desk.classList.add('in'); board.classList.add('in'); });
+        H.at(1.6, () => {
+          stock(['loner', 'early', 'crazyThursday']);
+          foes.append(makeSpr('scholar', 'walk'), makeSpr('deadline', 'walk')); foes.lastChild.style.animationDelay = '-3.5s';
+        });
+        buy('loner', 0, 2.35);
+        return;
+      }
+
+      if (k === 3) {
+        applyTrackInstant(true);
+        nts[0].classList.add('done');
+        coinBox.classList.add('in'); fraudBox.classList.add('in'); stall.classList.add('in'); desk.classList.add('in'); board.classList.add('in');
+        purse = 1; days = 12; purseEl.textContent = '1'; daysEl.textContent = '12';
+        putSlot(0, 'loner');
+        foes.append(makeSpr('scholar', 'walk'), makeSpr('deadline', 'walk')); foes.lastChild.style.animationDelay = '-3.5s';
+        place('basic', 'basic', 1, 1); place('counselor', 'counselor', 6, 0); place('dove', 'dove', 4, 3);
+        ['basic', 'counselor', 'dove'].forEach((id, i) => H.at(0.45 + i * .14, () => hit(id, '+32.5%')));
+        night(1, 1.4, 10, 26);
+        H.at(2.5, () => stock(['teamBuilding', 'finalsEve', 'laborHours']));
+        tear(0, 3.1);
+        buy('teamBuilding', 0, 3.8);
+        H.at(4.8, () => { move('basic', 3, 1); move('counselor', 4, 1); move('dove', 5, 1); });
+        H.at(5.5, () => hit('basic', '+15%', 18)); H.at(5.65, () => hit('counselor', '+30%', -30)); H.at(5.8, () => hit('dove', '+15%', 18));
+        night(2, 6.2, 15, 39);
+        H.at(7.3, () => stock(['practice', 'fans', 'center']));
+        buy('practice', 1, 7.9); buy('fans', 2, 8.3); buy('center', 3, 8.7);
+        H.at(9.7, () => { move('counselor', 3, 0); place('medic', 'medic', 5, 0); });
+        H.at(10.0, () => place('kunkun', 'kunkun', 4, 1));
+        H.at(10.4, () => setAura(3, 0, 5, 2));
+        H.at(11.0, () => {
+          [0, 1, 2, 3].forEach(i => slots[i].classList.add('glow'));
+          ['basic', 'counselor', 'dove', 'medic'].forEach(id => hit(id, '↑'));
+        });
+        return;
+      }
+
+      if (k === 4) {
+        applyTrackInstant(true);
+        [0, 1, 2].forEach(i => nts[i].classList.add('done'));
+        coinBox.classList.add('in'); fraudBox.classList.add('in'); stall.classList.add('in'); desk.classList.add('in'); board.classList.add('in');
+        purse = 6; days = 39; purseEl.textContent = '6'; daysEl.textContent = '39';
+        putSlot(0, 'teamBuilding'); putSlot(1, 'practice'); putSlot(2, 'fans'); putSlot(3, 'center');
+        foes.append(makeSpr('scholar', 'walk'), makeSpr('deadline', 'walk')); foes.lastChild.style.animationDelay = '-3.5s';
+        place('basic', 'basic', 3, 1); place('counselor', 'counselor', 3, 0); place('dove', 'dove', 5, 1); place('medic', 'medic', 5, 0); place('kunkun', 'kunkun', 4, 1);
+        setAura(3, 0, 5, 2);
+
+        night(3, 0.25, 13, 58);
+        H.at(1.4, () => { setTier('rare', '稀有'); stock(['minimalist', 'piggyBank', 'revision', 'stoneSpirit']); });
+        night(4, 2.5, 14, 76);
+        H.at(3.65, () => { setTier('leg', '传说'); stock(['topStar', 'early', 'finalsEve', 'minimalist']); });
+        buy('topStar', 4, 4.9);
+        H.at(5.9, () => { place('alumni', 'alumni', 0, 3); setAura(0, 0, 7, 3); });
+        H.at(6.4, () => hit('alumni', '↑'));
+        night(5, 7.0, 15, 93); night(6, 7.6, 0, 110);
+        H.at(8.4, () => {
+          setCur(-1); H.step(5);
+          const st = document.createElement('div'); st.className = 'fw-stamp'; st.textContent = '本周通关'; fx.appendChild(st);
+        });
+        H.at(10.1, () => {
+          fx.querySelector('.fw-stamp')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
+          slots.forEach((s, i) => s.firstChild?.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(i - 2) * 14}px,240px) rotate(${(i % 2 ? 1 : -1) * 70}deg)`, opacity: 0 }], { duration: 700, delay: i * 70, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }));
+          Object.values(units).forEach(u => u.el.classList.add('poof'));
+          aura.style.opacity = 0;
+          goods.querySelectorAll('.good').forEach(g => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }));
+        });
+        H.at(11.0, () => {
+          slots.forEach(s => { s.innerHTML = ''; s.className = 'slot'; }); setTier('', '普通');
+          setHp(10); setPurse(0); purse = 0; days = 0; daysEl.textContent = '0'; bump(fraudBox);
+          nts.forEach((el, i) => {
+            el.classList.remove('done', 'cur', 'leak');
+            el.animate([{ transform: 'none' }, { transform: 'rotateY(90deg)', offset: .5 }, { transform: 'none' }], { duration: 500, delay: i * 70 });
+            H.at(11.25 + i * .07, () => {
+              const p = NEXT[i]; el.querySelector('.thumb').style.backgroundImage = `url(${MAP_IMG[p.map]})`;
+              el.querySelector('.sp').innerHTML = p.special ? `${icon(SP_ICON[p.special])}<span>${SP_NAME[p.special]}</span>` : '';
+            });
           });
         });
-      });
+      }
     }
-    slide.addEventListener('enter', play);
+    slide.addEventListener('step', e => goStage(e.detail));
     slide.addEventListener('leave', H.stop);
-    if (slide.classList.contains('active')) play();
+    if (slide.classList.contains('active')) goStage(Number(slide.dataset.k || 0));
   })();
 
   /* ================= 正文 10 · 种子确定性 ================= */
@@ -369,10 +411,18 @@
     function roll(seed, settle) {
       rows.forEach((r, k) => {
         const nums = [...r.querySelectorAll('i')], gen = random(STREAMS[k][2](seed)), real = nums.map(() => fmt(gen()));
-        let n = 0; const iv = setInterval(() => {
+        let n = 0; const iv = H.every(settle, () => {
           nums.forEach((el, i) => el.textContent = n < 6 + i ? fmt(Math.random()) : real[i]);
           if (++n > 11) clearInterval(iv);
-        }, settle);
+        });
+      });
+    }
+    function setStreamsInstant(seed) {
+      paths.forEach(p => p.classList.add('on'));
+      rows.forEach((r, k) => {
+        r.classList.add('in');
+        const nums = [...r.querySelectorAll('i')], gen = random(STREAMS[k][2](seed));
+        nums.forEach(el => { el.textContent = fmt(gen()); });
       });
     }
     // 编号定下时，每条线上跑一个光点，从编号送到各条随机流
@@ -397,44 +447,57 @@
       }).join('');
       return plan;
     }
-    function play() {
-      H.stop(); H.step(-1); seedEl.textContent = '----'; planBox.innerHTML = ''; main.classList.remove('wave'); backEl.classList.remove('on'); buildWave();
-      rows.forEach(r => { r.classList.remove('in', 'hot'); r.querySelectorAll('i').forEach(i => i.textContent = '.--'); }); paths.forEach(p => p.classList.remove('on', 'hot'));
-      // ① 一个编号
-      H.at(.4, () => H.step(0)); typeSeed(.6, '1708');
-      // ② 分出四条随机流
-      H.at(1.8, () => { H.step(1); paths.forEach(p => p.classList.add('on')); });
-      rows.forEach((r, i) => H.at(2 + i * .25, () => r.classList.add('in')));
-      H.at(2.5, () => pulse());
-      H.at(3, () => roll(1708, 60));
-      let A;
-      H.at(4.2, () => { rows[0].classList.add('hot'); paths[0].classList.add('hot'); A = showPlan(1708); });
-      // ③ 同编号同结果；换两位数字
-      H.at(6.4, () => { H.step(2); rows[0].classList.remove('hot'); paths[0].classList.remove('hot'); });
-      typeSeed(6.6, '1708');
-      H.at(7.4, () => { roll(1708, 40); showPlan(1708, A); });
-      typeSeed(9.6, '1780');
-      H.at(10.4, () => { roll(1780, 40); showPlan(1780, A); });
-      // ④ 每夜来什么敌人：1780 的第 5 夜，按预算从四叠出怪卡里搜出一组，超了就退一步换一张
-      H.at(13, () => {
-        H.step(3); main.classList.add('wave');
-        [...planBox.children].forEach((c, i) => { c.classList.remove('same', 'diff'); c.classList.toggle('dim', i !== 4); });
-        planBox.children[4].classList.add('scan');
-      });
-      H.at(13.7, shuffle);
-      take(0, 0, 14.5); take(1, 0, 15.2); take(2, 0, 15.9);
-      reject(3, 0, 16.7); reject(3, 1, 17.8);
-      H.at(18.9, () => {
-        backEl.classList.remove('on'); void backEl.offsetWidth; backEl.classList.add('on');
-        const c = stacks[2][0]; c.classList.remove('top'); flip(c, false); setSpent(spent - WAVE[2][1][0][0]);
-      });
-      take(2, 1, 19.6);
-      take(3, 0, 20.4);
-      H.at(21.1, () => { const c = planBox.children[4]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); c.classList.add('same'); });
-      H.at(21.4, () => H.step(4));
+    function goStage(k) {
+      H.stop(); H.step(k);
+      seedEl.textContent = '----'; planBox.innerHTML = ''; main.classList.remove('wave'); backEl.classList.remove('on'); buildWave();
+      rows.forEach(r => { r.classList.remove('in', 'hot'); r.querySelectorAll('i').forEach(i => i.textContent = '.--'); });
+      paths.forEach(p => p.classList.remove('on', 'hot'));
+
+      if (k === 0) {
+        typeSeed(.2, '1708');
+        return;
+      }
+      if (k === 1) {
+        seedEl.textContent = '1708';
+        paths.forEach(p => p.classList.add('on'));
+        rows.forEach((r, i) => H.at(.15 + i * .22, () => r.classList.add('in')));
+        H.at(.6, () => pulse());
+        H.at(1.05, () => roll(1708, 55));
+        H.at(2.15, () => { rows[0].classList.add('hot'); paths[0].classList.add('hot'); showPlan(1708); });
+        return;
+      }
+      if (k === 2) {
+        seedEl.textContent = '1708';
+        setStreamsInstant(1708);
+        const A = makePlan(1708, 'normal', 2);
+        planBox.innerHTML = A.map((p, i) => `<div class="nt">${nightCard(p, i + 1)}</div>`).join('');
+        typeSeed(.2, '1708');
+        H.at(.95, () => { roll(1708, 38); showPlan(1708, A); });
+        typeSeed(2.7, '1780');
+        H.at(3.45, () => { roll(1780, 38); showPlan(1780, A); });
+        return;
+      }
+      if (k === 3) {
+        seedEl.textContent = '1780';
+        setStreamsInstant(1780);
+        const plan = makePlan(1780, 'normal', 2);
+        planBox.innerHTML = plan.map((p, i) => `<div class="nt ${i !== 4 ? 'dim' : 'scan'}">${nightCard(p, i + 1)}</div>`).join('');
+        main.classList.add('wave');
+        H.at(.55, shuffle);
+        take(0, 0, 1.3); take(1, 0, 2.0); take(2, 0, 2.7);
+        reject(3, 0, 3.5); reject(3, 1, 4.6);
+        H.at(5.7, () => {
+          backEl.classList.remove('on'); void backEl.offsetWidth; backEl.classList.add('on');
+          const c = stacks[2][0]; c.classList.remove('top'); flip(c, false); setSpent(spent - WAVE[2][1][0][0]);
+        });
+        take(2, 1, 6.4);
+        take(3, 0, 7.2);
+        H.at(7.9, () => { const c = planBox.children[4]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); c.classList.add('same'); });
+        H.at(8.2, () => H.step(4));
+      }
     }
-    slide.addEventListener('enter', play);
+    slide.addEventListener('step', e => goStage(e.detail));
     slide.addEventListener('leave', H.stop);
-    if (slide.classList.contains('active')) play();
+    if (slide.classList.contains('active')) goStage(Number(slide.dataset.k || 0));
   })();
 })();

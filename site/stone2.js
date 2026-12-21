@@ -135,40 +135,74 @@
     if (mark) badge(x + w + 28, y + 21, mark.v === 'ok', pop(mark.t));
   }
 
-  /* ---------- 剧本：不用文字提示，全靠画面 ---------- */
-  function play() {
-    stop(); step(-1);
-    S = { stones: new Set(), scans: [], routes: [], walkers: [], gateMark: {} };
+  /* ---------- 分步剧本 ---------- */
+  function initWorld(withStone, confirmed) {
+    S = { stones: new Set(withStone ? [STONE] : []), scans: [], routes: [], walkers: [], gateMark: {} };
     S.routes = GATES.map(gt => ({ path: astar(gt.tile, S.stones).path, color: '#ff6b3d' }));
     S.walkers = [walkerAlong('deadline', GATES[0], 2.2), walkerAlong('scholar', GATES[1], 1)];
-    last = undefined; raf = requestAnimationFrame(draw);
-    const mark = (tile, v) => { S.gateMark[tile] = { v, t: performance.now() }; };
-    // ① 暂放：半透明石墩落下，带问号
-    at(1.6, () => { step(0); S.paused = true; S.stones.add(STONE); S.tent = { tile: STONE, k: 0 }; });
-    // ② 每个入口跑一遍 A*，通了就在入口亮绿勾
-    at(3, () => { step(1); S.routes.forEach(r => r.alpha = .25); });
-    GATES.forEach((gt, i) => {
-      at(3.4 + i * 1.6, () => { const r = astar(gt.tile, S.stones); S.scans = [{ order: r.order, t0: performance.now() }]; });
-      at(4.5 + i * 1.6, () => { S.routes[i] = { path: astar(gt.tile, S.stones).path, color: '#ff6b3d', alpha: .9 }; mark(gt.tile, 'ok'); S.scans = []; });
-    });
-    // ③ 场上每个敌人：雷达扫一圈，通了头顶亮绿勾
-    at(7, () => step(2));
-    [0, 1].forEach(i => {
-      at(7.4 + i * 1.6, () => { const w = S.walkers[i]; w.check = 'scan'; const r = astar(tileOf(w), S.stones); S.scans = [{ order: r.order, t0: performance.now() }]; });
-      at(8.4 + i * 1.6, () => { const w = S.walkers[i], r = astar(tileOf(w), S.stones); w.path = r.path; w.d = 0; w.check = null; w.okT = performance.now(); S.scans = []; });
-    });
-    // 全部通过：石墩落实（冲击圈），敌人头顶出现掉头箭头，继续走新路线
-    at(10.6, () => { S.tent = null; S.impact = { tile: STONE, t0: performance.now() }; S.walkers.forEach(w => { w.okT = null; w.turnT = performance.now(); }); S.paused = false; S.gateMark = {}; });
-    // ④ 再试一块：堵在致远学院门口
-    at(13.2, () => { step(3); S.ghost = { tile: BAD, k: 0 }; });
-    at(14.2, () => { const r = astar(GATES[0].tile, new Set([...S.stones, BAD])); S.scans = [{ order: r.order, t0: performance.now(), fail: true }]; });
-    at(15.4, () => { S.ghost.x = true; S.ghost.xT = performance.now(); mark(GATES[0].tile, 'bad'); step(3, true); });
-    // 被拒绝：石墩弹回去消失
-    at(16.8, () => { const t0 = performance.now(); const up = () => { if (!S.ghost) return; S.ghost.up = Math.min(1, (performance.now() - t0) / 500); if (S.ghost.up < 1) requestAnimationFrame(up); }; up(); });
-    at(17.6, () => { S.ghost = null; S.scans = []; S.gateMark = {}; step(4); });
+    if (withStone && !confirmed) {
+      S.paused = true;
+      S.tent = { tile: STONE, k: 1 };
+    }
+    if (confirmed) {
+      S.paused = false;
+      S.tent = null;
+    }
   }
-  function stop() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); }
-  slide.addEventListener('enter', play);
+
+  function goStage(k) {
+    stop(); step(k);
+    const mark = (tile, v) => { S.gateMark[tile] = { v, t: performance.now() }; };
+    if (k === 0) {
+      initWorld(false, false);
+      last = undefined; raf = requestAnimationFrame(draw);
+      at(0.9, () => { S.paused = true; S.stones.add(STONE); S.tent = { tile: STONE, k: 0 }; });
+      return;
+    }
+    if (k === 1) {
+      initWorld(false, false);
+      S.paused = true; S.stones.add(STONE); S.tent = { tile: STONE, k: 1 };
+      S.routes.forEach(r => r.alpha = .25);
+      last = undefined; raf = requestAnimationFrame(draw);
+      GATES.forEach((gt, i) => {
+        at(0.2 + i * 1.4, () => { const r = astar(gt.tile, S.stones); S.scans = [{ order: r.order, t0: performance.now() }]; });
+        at(1.15 + i * 1.4, () => { S.routes[i] = { path: astar(gt.tile, S.stones).path, color: '#ff6b3d', alpha: .9 }; mark(gt.tile, 'ok'); S.scans = []; });
+      });
+      return;
+    }
+    if (k === 2) {
+      S = { stones: new Set([STONE]), scans: [], routes: [], walkers: [], gateMark: {} };
+      S.routes = GATES.map(gt => ({ path: astar(gt.tile, S.stones).path, color: '#ff6b3d', alpha: .9 }));
+      const baseRoutes = GATES.map(gt => astar(gt.tile, new Set()).path);
+      S.walkers = [
+        { unit: 'deadline', gate: GATES[0], path: baseRoutes[0], d: 2.2, check: null },
+        { unit: 'scholar', gate: GATES[1], path: baseRoutes[1], d: 1, check: null },
+      ];
+      S.paused = true; S.tent = { tile: STONE, k: 1 };
+      last = undefined; raf = requestAnimationFrame(draw);
+      [0, 1].forEach(i => {
+        at(0.2 + i * 1.4, () => { const w = S.walkers[i]; w.check = 'scan'; const r = astar(tileOf(w), S.stones); S.scans = [{ order: r.order, t0: performance.now() }]; });
+        at(1.1 + i * 1.4, () => { const w = S.walkers[i], r = astar(tileOf(w), S.stones); w.path = r.path; w.d = 0; w.check = null; w.okT = performance.now(); S.scans = []; });
+      });
+      at(2.9, () => { S.tent = null; S.impact = { tile: STONE, t0: performance.now() }; S.walkers.forEach(w => { w.okT = null; w.turnT = performance.now(); }); S.paused = false; S.gateMark = {}; });
+      return;
+    }
+    if (k === 3) {
+      initWorld(true, true);
+      last = undefined; raf = requestAnimationFrame(draw);
+      S.ghost = { tile: BAD, k: 0 };
+      at(0.7, () => { const r = astar(GATES[0].tile, new Set([...S.stones, BAD])); S.scans = [{ order: r.order, t0: performance.now(), fail: true }]; });
+      at(1.7, () => { S.ghost.x = true; S.ghost.xT = performance.now(); mark(GATES[0].tile, 'bad'); step(3, true); });
+      at(2.8, () => {
+        const t0 = performance.now();
+        const up = () => { if (!S.ghost) return; S.ghost.up = Math.min(1, (performance.now() - t0) / 500); if (S.ghost.up < 1) requestAnimationFrame(up); };
+        up();
+      });
+      at(3.4, () => { S.ghost = null; S.scans = []; S.gateMark = {}; step(4); });
+    }
+  }
+  function stop() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); raf = null; }
+  slide.addEventListener('step', e => goStage(e.detail));
   slide.addEventListener('leave', stop);
-  if (slide.classList.contains('active')) play();
+  if (slide.classList.contains('active')) goStage(Number(slide.dataset.k || 0));
 })();

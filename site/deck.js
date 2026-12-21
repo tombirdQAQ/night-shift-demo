@@ -41,11 +41,30 @@ present.addEventListener('click', toggleFullscreen);
 const frags = s => [...s.querySelectorAll('.f')];
 const stepsOf = s => s.dataset.steps ? Number(s.dataset.steps) : frags(s).length;
 
+function updatePageno() {
+  const s = slides[cur];
+  const totalSteps = stepsOf(s);
+  const el = document.getElementById('pageno');
+  el.textContent = totalSteps > 0
+    ? `${cur + 1} / ${slides.length} · ${step + 1}/${totalSteps + 1}`
+    : `${cur + 1} / ${slides.length}`;
+}
+
 function applyStep(s, k) {
   s.dataset.k = k;
   frags(s).forEach((f, i) => f.classList.toggle('on', i < k));
+  updatePageno();
   s.dispatchEvent(new CustomEvent('step', { detail: k }));
 }
+
+window.goStep = k => {
+  if (wiping) return;
+  const s = slides[cur];
+  const max = stepsOf(s);
+  if (max <= 0) return;
+  step = Math.max(0, Math.min(max, k));
+  applyStep(s, step);
+};
 
 function go(n, k = 0) {
   n = Math.max(0, Math.min(slides.length - 1, n));
@@ -54,7 +73,7 @@ function go(n, k = 0) {
   const s = slides[n];
   if (changed) { slides[cur]?.dispatchEvent(new Event('leave')); cur = n; s.dispatchEvent(new Event('enter')); }
   step = k; applyStep(s, k);
-  document.getElementById('pageno').textContent = `${n + 1} / ${slides.length}`;
+  updatePageno();
   notesEl.textContent = s.querySelector('aside.notes')?.textContent ?? '';
   history.replaceState(null, '', '#' + (n + 1));
 }
@@ -539,6 +558,24 @@ addEventListener('keydown', e => {
   else if (e.key === 'End') go(slides.length - 1);
   else if (e.key === 'n' || e.key === 'N') document.body.classList.toggle('show-notes');
   else if (e.key.toLowerCase() === 'f' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) toggleFullscreen();
+});
+
+stage.addEventListener('click', e => {
+  const li = e.target.closest('ol[class$="-qs"] li');
+  if (!li) return;
+  const s = slides[cur];
+  if (!s.contains(li) || stepsOf(s) <= 0) return;
+  e.stopPropagation();
+  const items = [...li.parentElement.children];
+  const idx = items.indexOf(li);
+  if (idx >= 0) window.goStep(Math.min(idx, stepsOf(s)));
+});
+
+viewport.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || wiping) return;
+  if (window.getSelection()?.toString()) return;
+  if (e.target.closest('a, button, input, select, textarea, #chrome, #notes, ol[class$="-qs"] li')) return;
+  next();
 });
 
 /* ================= 音效 ================= */

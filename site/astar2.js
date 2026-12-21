@@ -210,35 +210,44 @@
     }
   }
 
-  function play() {
-    stop(); step(-1); L = { dim: .45 }; count.classList.remove('on'); bars.classList.remove('on');
-    bars.querySelectorAll('i').forEach(i => i.style.width = '0'); raf = requestAnimationFrame(draw);
-    // ① 地图变成图
-    at(.5, () => step(0));
-    for (let i = 0; i <= 20; i++) at(.6 + i * .06, () => { L.nodes = M.roads.length * i / 20; });
-    for (let i = 0; i <= 20; i++) at(2 + i * .05, () => { L.edges = M.edges.length * i / 20; });
-    at(3.3, () => { L.ends = true; });
-    // ② Dijkstra
-    at(4.6, () => { step(1); L.dim = .25; });
-    fadeTo('gA', .28, .7, 4.6);
-    const e1 = runSearch(DIJ, 'd', 4.6, .11, 'Dijkstra', '#7ccfb0');
-    // ③ A*
-    const t3 = e1 + 1.4;
-    at(t3, () => step(2));
-    const e2 = runSearch(AST, 'a', t3, .17, 'A*', '#efb24a');
-    at(e2 + .6, () => {
-      const max = DIJ.trace.length;
-      bars.querySelector('.d b').textContent = DIJ.trace.length; bars.querySelector('.a b').textContent = AST.trace.length;
-      bars.classList.add('on');
-      setTimeout(() => { bars.querySelector('.d i').style.width = `${DIJ.trace.length / max * 360}px`; bars.querySelector('.a i').style.width = `${AST.trace.length / max * 360}px`; }, 100);
-    });
-    // ④ A* 怎么选方向：岔口打分
-    const t4 = e2 + 4.2;
-    at(t4, () => { step(3); bars.classList.remove('on'); count.classList.remove('on'); L = { dim: .4, ends: true, fork: { t0: performance.now() } }; });
-    at(t4 + 10, () => step(4));
+  function goStage(k) {
+    stop(); step(k);
+    count.classList.remove('on'); bars.classList.remove('on');
+    bars.querySelectorAll('i').forEach(i => i.style.width = '0');
+    if (k === 0) {
+      L = { dim: .45 };
+      raf = requestAnimationFrame(draw);
+      for (let i = 0; i <= 20; i++) at(.15 + i * .05, () => { L.nodes = M.roads.length * i / 20; });
+      for (let i = 0; i <= 20; i++) at(1.25 + i * .045, () => { L.edges = M.edges.length * i / 20; });
+      at(2.3, () => { L.ends = true; });
+      return;
+    }
+    if (k === 1) {
+      L = { dim: .25, gA: .28, nodes: M.roads.length, edges: M.edges.length, ends: true };
+      raf = requestAnimationFrame(draw);
+      runSearch(DIJ, 'd', .1, .095, 'Dijkstra', '#7ccfb0');
+      return;
+    }
+    if (k === 2) {
+      L = { dim: .25, gA: .28, nodes: M.roads.length, edges: M.edges.length, ends: true };
+      raf = requestAnimationFrame(draw);
+      const e2 = runSearch(AST, 'a', .1, .14, 'A*', '#efb24a');
+      at(e2 + .45, () => {
+        const max = DIJ.trace.length;
+        bars.querySelector('.d b').textContent = DIJ.trace.length; bars.querySelector('.a b').textContent = AST.trace.length;
+        bars.classList.add('on');
+        at(.1, () => { bars.querySelector('.d i').style.width = `${DIJ.trace.length / max * 360}px`; bars.querySelector('.a i').style.width = `${AST.trace.length / max * 360}px`; });
+      });
+      return;
+    }
+    if (k === 3) {
+      L = { dim: .4, ends: true, fork: { t0: performance.now() } };
+      raf = requestAnimationFrame(draw);
+      at(9.8, () => step(4));
+    }
   }
-  function stop() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); }
-  slide.addEventListener('enter', play);
+  function stop() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); raf = null; }
+  slide.addEventListener('step', e => goStage(e.detail));
   slide.addEventListener('leave', stop);
-  if (slide.classList.contains('active')) play();
+  if (slide.classList.contains('active')) goStage(Number(slide.dataset.k || 0));
 })();
