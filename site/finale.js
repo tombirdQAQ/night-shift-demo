@@ -224,7 +224,7 @@
   /* ---------- 成品：放映屏轮播实机画面与素材，素材飞进右侧计数牌 → 收成一块屏，复制成一片：让更多人来玩 ---------- */
   (() => {
     const slide = document.querySelector('.pdsl'), H = mk(slide);
-    const stage = slide.querySelector('.pd-stage'), screen = slide.querySelector('.pd-screen'), scenes = screen.querySelector('.scenes'), cap = screen.querySelector('.cap');
+    const stage = slide.querySelector('.pd-stage'), screen = slide.querySelector('.pd-screen'), scenes = screen.querySelector('.scenes');
     const tilesBox = slide.querySelector('.pd-tiles'), more = slide.querySelector('.pd-more'), minis = more.querySelector('.minis'), links = more.querySelector('.links');
     const chip = more.querySelector('.chip');
     const NUMS = [[2, '张校园地图'], [8, '名干员'], [14, '种来敌'], [18, '封战斗邮件'], [58, '张交我贴'], [26, '项成就'], [15, '段原创配乐'], [3, '类设备适配']];
@@ -238,7 +238,7 @@
     // achievements.json 中 25–27 是问号、奖章和奖杯，复核成就在 28。
     const awards = [...Array.from({ length: 25 }, (_, i) => i), 28];
     function spectrum() {
-      const sc = scene('<div class="logic"><img src="img/logic-pro.png" alt="">Logic Pro®</div><canvas class="eq" width="1200" height="460"></canvas>', { dark: true, cap: '原创配乐' });
+      const sc = scene('<div class="logic"><img src="img/logic-pro.png" alt="">Logic Pro®</div><canvas class="eq" width="1200" height="460"></canvas>', { dark: true });
       const g = sc.querySelector('canvas').getContext('2d');
       const N = 48, levels = new Float32Array(N), peaks = new Float32Array(N);
       const bins = new Float32Array(1024), wave = new Float32Array(2048);
@@ -292,8 +292,8 @@
       }
       requestAnimationFrame(draw);
     }
-    function lineup(units, map, caption, anim) {
-      const sc = scene('<div class="lineup"></div>', { bg: 'img/' + map + '.webp', cap: caption });
+    function lineup(units, map, anim) {
+      const sc = scene('<div class="lineup"></div>', { bg: 'img/' + map + '.webp' });
       const row = sc.querySelector('.lineup');
       if (units === FOES) row.classList.add('foes');
       units.forEach((id, k) => {
@@ -362,7 +362,6 @@
       if (opts.bg) sc.style.backgroundImage = `url(${opts.bg})`; sc.innerHTML = html; scenes.appendChild(sc);
       void sc.offsetWidth; sc.classList.add('on'); const prev = cur; cur = sc;
       if (prev) H.at(.7, () => prev.remove());
-      cap.classList.remove('on'); if (opts.cap) H.at(.25, () => { cap.textContent = opts.cap; cap.classList.add('on'); });
       return sc;
     }
     function setTilesDone(upto) {
@@ -372,18 +371,18 @@
       });
     }
     function goStage(k) {
-      H.stop(); scenes.innerHTML = ''; cur = null; cap.classList.remove('on'); stage.querySelectorAll('.pd-fly').forEach(e => e.remove());
+      H.stop(); scenes.innerHTML = ''; cur = null; stage.querySelectorAll('.pd-fly').forEach(e => e.remove());
       screen.getAnimations().forEach(a => a.cancel()); tilesBox.getAnimations().forEach(a => a.cancel());
       screen.style.opacity = ''; screen.style.transform = ''; screen.style.transformOrigin = ''; tilesBox.style.opacity = '';
       more.classList.remove('on'); screen.classList.remove('gather'); minis.innerHTML = ''; links.innerHTML = ''; chip.classList.remove('on');
 
       if (k === 0) {
         setTilesDone(-1);
-        H.at(.15, () => scene(`<div class="duo"><div style="background-image:url(img/dining-hall-sketch.jpg)"><i style="background-image:url(img/dining-hall.webp)"></i></div><div style="background-image:url(img/siyuan-lake-sketch.jpg)"><i style="background-image:url(img/siyuan-lake.webp);transition-delay:.25s"></i></div></div>`, { cap: '手绘草图 → 像素地图' }));
+        H.at(.15, () => scene(`<div class="duo"><div style="background-image:url(img/dining-hall-sketch.jpg)"><i style="background-image:url(img/dining-hall.webp)"></i></div><div style="background-image:url(img/siyuan-lake-sketch.jpg)"><i style="background-image:url(img/siyuan-lake.webp);transition-delay:.25s"></i></div></div>`));
         H.at(1.75, () => { count(0); flyShot(SHOTS[0], 0); flyShot(SHOTS[1], 0, .13); });
-        H.at(3.0, () => lineup(OPS, 'dining-hall', '二餐 · 干员集结', 'fight'));
+        H.at(3.0, () => lineup(OPS, 'dining-hall', 'fight'));
         H.at(4.9, () => collect('.actor', 1));
-        H.at(5.9, () => lineup(FOES, 'siyuan-lake', '思源湖 · 校园来敌', 'walk'));
+        H.at(5.9, () => lineup(FOES, 'siyuan-lake', 'walk'));
         H.at(8.0, () => collect('.actor', 2));
         H.at(9.0, () => scene(`
           <div class="mail-popup">
@@ -393,13 +392,13 @@
           <div class="mail-domains">
             <div>显示域名<strong>lib.hjtu.edu.cn</strong></div>
             <div>实际域名<strong>hjtu-lib-claim.top</strong></div>
-          </div>`, { bg: 'img/mail-field@2x.png', cap: '战斗邮件 · 辨真伪' }));
+          </div>`, { bg: 'img/mail-field@2x.png' }));
         H.at(11.2, () => count(3));
-        H.at(13.4, () => scene(`<div class="stk-grid">${Array.from({ length: 58 }, (_, j) => `<span><i class="stk" style="background-position:-${j % 10 * 48}px -${Math.floor(j / 10) * 48}px;animation-delay:${j * 13}ms"></i></span>`).join('')}</div>`, { dark: true, cap: '交我贴' }));
+        H.at(13.4, () => scene(`<div class="stk-grid">${Array.from({ length: 58 }, (_, j) => `<span><i class="stk" style="background-position:-${j % 10 * 48}px -${Math.floor(j / 10) * 48}px;animation-delay:${j * 13}ms"></i></span>`).join('')}</div>`, { dark: true }));
         H.at(15.1, packStickers);
         H.at(16.1, () => scene(`<div class="ach">${awards.map((n, j) =>
           `<i class="award-icon" style="background-position:-${n % 10 * 96}px -${Math.floor(n / 10) * 96}px;animation-delay:${j * 18}ms"></i>`).join('')}</div>`,
-          { dark: true, cap: '值班成就' }));
+          { dark: true }));
         H.at(17.8, () => collect('.award-icon', 5));
         H.at(18.7, spectrum);
         H.at(19.7, () => count(6));
@@ -415,7 +414,7 @@
             <span><svg viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="5"><path d="M30 7H70Q85 6 90 26L94 45Q94 62 78 52L67 42H33L22 52Q6 62 6 45L10 26Q15 6 30 7Z"/><path d="M21 25H41M31 15V35"/><circle cx="66" cy="29" r="2"/><circle cx="76" cy="20" r="2"/></svg>手柄</span>
             <span><i></i>触屏</span>
           </div>
-          <small class="platform-note">暂不支持 HarmonyOS<sup>®</sup> NEXT</small>`, { dark: true, cap: '多端适配' }));
+          <small class="platform-note">暂不支持 HarmonyOS<sup>®</sup> NEXT</small>`, { dark: true }));
         H.at(22.5, () => count(7));
         H.at(24.6, () => {
           scene('<div class="logo"><div class="title-logo dawn"></div></div><div class="both">完整剧情 + 临时加班</div>', { bg: 'img/title-dawn.png', kb: true });
@@ -429,7 +428,6 @@
         setTilesDone(7);
         scene('<div class="logo"><div class="title-logo dawn"></div></div><div class="both">完整剧情 + 临时加班</div>', { bg: 'img/title-dawn.png', kb: true });
         H.at(.15, () => {
-          cap.classList.remove('on');
           screen.classList.add('gather');
           screen.style.transformOrigin = '0 0';
           screen.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(690px,310px) scale(${320 / 1290},${180 / 726})`, opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' });
