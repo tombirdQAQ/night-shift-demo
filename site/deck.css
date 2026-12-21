@@ -829,12 +829,40 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .sd-plan .nt.scan { border-color: var(--amber-hi); box-shadow: 0 0 0 4px var(--amber), 0 0 30px #efb24a99; }
 .sd-plan .nt.bad { animation: shake .45s; }
 .sd-wires circle { fill: var(--amber-hi); filter: drop-shadow(0 0 6px var(--amber)); }
-.sd-server { position: absolute; left: 0; right: 0; top: 736px; display: flex; align-items: center; gap: 16px; opacity: 0; transition: opacity .4s; }
-.sd-server.on { opacity: 1; }
-.sd-server .box { height: 94px; display: grid; place-items: center; padding: 0 26px; background: var(--panel); border: 3px solid var(--line-hi); font-size: 34px; font-weight: 800; }
-.sd-server .box.save { width: 270px; white-space: nowrap; } .sd-server .box.srv { flex: 1; } .sd-server .box.res { width: 360px; color: var(--dim); }
-.sd-server .box.res.ok { color: #7bd88f; border-color: #7bd88f; } .sd-server .box.res.bad { color: var(--led); border-color: var(--led); animation: shake .45s; }
-.sd-server i { font-style: normal; font-size: 40px; color: var(--amber); }
+/* ④ 出怪：随机流退场，右上换成第 5 夜的四叠出怪卡和预算条 */
+.sd-streams, .sd-wires { transition: opacity .4s; }
+.sd-main.wave .sd-streams, .sd-main.wave .sd-wires { opacity: 0; }
+.sd-plan .nt.dim { opacity: .35; }
+.sd-wave { position: absolute; left: 400px; right: 0; top: 0; height: 470px; opacity: 0; transform: translateX(20px); transition: opacity .4s, transform .4s; pointer-events: none; }
+.sd-main.wave .sd-wave { opacity: 1; transform: none; }
+.wv-hd { display: flex; align-items: baseline; justify-content: space-between; height: 56px; }
+.wv-hd > b { font-size: 38px; font-weight: 800; }
+.wv-num { font-family: var(--pixel); font-size: 52px; line-height: 1; color: var(--amber-hi); display: flex; gap: 10px; align-items: baseline; }
+.wv-num i, .wv-num em { font-style: normal; color: var(--dim); }
+.wv-num.over b { color: var(--led); } .wv-num.ok b { color: #7bd88f; }
+.wv-bar { position: relative; height: 34px; margin-top: 10px; background: #0b1020; border: 3px solid var(--line-hi); }
+.wv-bar .band { position: absolute; left: 90%; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #7bd88f33 0 8px, #0000 8px 16px); border-left: 3px dashed #7bd88f; }
+.wv-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--amber); transition: width .35s cubic-bezier(.3,1.3,.5,1), background .2s; }
+.wv-bar.over { border-color: var(--led); box-shadow: 0 0 22px #ff6b3d88; } .wv-bar.over .fill { background: var(--led); }
+.wv-bar.ok { border-color: #7bd88f; box-shadow: 0 0 22px #7bd88f66; } .wv-bar.ok .fill { background: #7bd88f; }
+.wv-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+.wv-slot > b { display: block; text-align: center; font-size: 30px; font-weight: 800; color: var(--dim); }
+.wv-slot .stack { position: relative; height: 290px; margin-top: 8px; perspective: 800px; }
+.wv-card { --y: calc(var(--k) * -10px); position: absolute; left: 6px; right: 6px; top: 24px; height: 248px; transform: translateY(var(--y)); z-index: calc(5 - var(--k)); }
+.wv-card.top { --y: -14px; z-index: 10; }
+.wv-card > div { position: absolute; inset: 0; border: 3px solid var(--line-hi); }
+.wv-card .back { display: grid; place-items: center; background: repeating-linear-gradient(45deg, #1e2738 0 10px, #232e42 10px 20px); font-family: var(--pixel); font-size: 64px; color: #3a4762; }
+.wv-card .front { display: none; flex-direction: column; justify-content: space-between; padding: 8px 10px; background: var(--paper); border-color: var(--amber); }
+.wv-card.up .front { display: flex; } .wv-card.up .back { display: none; }
+.wv-card .foes { display: flex; flex-direction: column; gap: 2px; }
+.wv-card .foes span { display: flex; align-items: center; gap: 4px; height: 56px; }
+.wv-card .foes .spr { --z: .85; }
+.wv-card .foes em { font-style: normal; font-family: var(--pixel); font-size: 34px; color: var(--paper-ink); }
+.wv-card .cost { align-self: flex-end; font-family: var(--pixel); font-size: 44px; line-height: 1; color: var(--stamp); }
+.wv-card.bad .front { border-color: var(--led); background: #f3c9b8; animation: shake .45s; }
+.wv-back { position: absolute; left: 455px; top: 170px; font-size: 150px; font-weight: 900; color: var(--amber-hi); text-shadow: 0 6px 0 #000, 0 0 24px var(--amber); opacity: 0; }
+.wv-back.on { animation: wvBack 1s ease-out; }
+@keyframes wvBack { 0% { opacity: 0; transform: scale(.4) rotate(40deg); } 30% { opacity: 1; transform: scale(1.1) rotate(-10deg); } 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* ================= 正文 11–13 共用 ================= */
 .tssl, .aisl, .pdsl { padding: 0; background: var(--ink); }

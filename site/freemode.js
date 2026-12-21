@@ -64,7 +64,7 @@
     const fx = $('.fw-fx');
     board.querySelector('.grid').innerHTML = Array.from({ length: 32 }, (_, i) => `<i class="${i >= 16 && i < 24 ? 'road' : ''}"></i>`).join('');
     const PLAN = makePlan(1708, 'normal', 2), NEXT = makePlan(1780, 'normal', 2);
-    // 交我贴：[stickers.png 格号, 名字, 档次, 标价（利息）]，名字与标价取自 src/free/text.js、docs/free-mode.md
+    // 交我贴：[stickers.png 格号, 名字, 档次, 标价（鹿币）]，名字与标价取自 src/free/text.js、docs/free-mode.md
     const STK = {
       loner: [14, '孤勇者', '', 6], teamBuilding: [15, '出门团建', '', 6], practice: [47, '练习两年半', '', 6], fans: [48, '小黑子', '', 6],
       center: [49, 'C位出道', 'rare', 10], topStar: [52, '顶流', 'leg', 12], early: [11, '早八', '', 6], crazyThursday: [20, '疯狂星期四', '', 6],
@@ -99,12 +99,34 @@
       }
     }
     function setCur(n) { nts.forEach((el, i) => el.classList.toggle('cur', i === n)); }
-    // 过完一夜：亮卡 → 打勾，剩下的思元化成硬币落进利息；无诈骗日跟着涨
+    // 钱包生利息：硬币从钱包里蹦出来再落回去，每 5 鹿币生 1，最多 5
+    function sprout(n) {
+      const r = rel(coinBox);
+      for (let k = 0; k < n; k++) {
+        const el = document.createElement('i'); el.className = 'coin'; fx.appendChild(el);
+        const sx = r.x + r.w - 90 + (k - (n - 1) / 2) * 26, sy = r.y + 10;
+        el.style.cssText = `left:${sx}px;top:${sy}px`;
+        el.animate([{ transform: 'translate(0,0) scale(.3)', opacity: 0 }, { transform: `translate(0,-${60 + k * 6}px) scale(1.2)`, opacity: 1, offset: .45 }, { transform: 'translate(0,6px) scale(.8)', opacity: 1 }],
+          { duration: 600, delay: k * 70, easing: 'cubic-bezier(.3,.6,.6,1)', fill: 'both' }).onfinish = () => el.remove();
+      }
+    }
+    // 过完一夜：亮卡 → 打勾；天亮先按钱包余额生利息，再把剩下的思元化成硬币换进钱包；无诈骗日跟着涨
     function night(n, t, gain, toDays, leak) {
       H.at(t, () => setCur(n));
       if (leak) H.at(t + .2, () => { nts[n].classList.add('leak'); setHp(hp - leak, true); bump(hpBox); });
-      H.at(t + .4, () => { nts[n].classList.remove('cur'); nts[n].classList.add('done'); if (gain) coins(rel(nts[n]), rel(coinBox), Math.min(9, gain)); });
-      if (gain) { H.at(t + 1.05, () => setPurse(purse + gain, gain)); countDays(toDays, t + .9); }
+      H.at(t + .4, () => { nts[n].classList.remove('cur'); nts[n].classList.add('done'); });
+      if (!gain) return;
+      H.at(t + .6, () => coins(rel(nts[n]), rel(coinBox), Math.min(9, gain)));
+      H.at(t + .2, () => {
+        const interest = Math.min(5, Math.floor(purse / 5));
+        if (!interest) return;
+        sprout(interest);
+        H.at(.45, () => {
+          purse += interest; purseEl.textContent = purse; bump(coinBox);
+          const r = rel(coinBox); text(r.x + 150, r.y + 14, '+' + interest + ' 利息', 'var(--teal)');
+        });
+      });
+      H.at(t + 1.25, () => setPurse(purse + gain, gain)); countDays(toDays, t + .9);
     }
     function stock(keys, extraLeg) {
       goods.innerHTML = keys.map((k, i) => `<div class="good deal ${STK[k][2]}" data-k="${k}" style="animation-delay:${i * 90}ms">${stk(k)}<b>${STK[k][1]}</b><span class="price">${STK[k][3]}</span></div>`).join('');
@@ -283,7 +305,56 @@
     const slide = document.querySelector('.sdsl'), H = helpers(slide);
     const seedBox = slide.querySelector('.sd-seed'), seedEl = seedBox.querySelector('.seed');
     const wires = slide.querySelector('.sd-wires'), streamsBox = slide.querySelector('.sd-streams'), planBox = slide.querySelector('.sd-plan');
-    const server = slide.querySelector('.sd-server'), save = server.querySelector('.save'), srv = server.querySelector('.srv'), res = server.querySelector('.res');
+    const main = slide.querySelector('.sd-main'), wave = slide.querySelector('.sd-wave'), slotsBox = wave.querySelector('.wv-slots');
+    const numEl = wave.querySelector('.wv-num'), curEl = numEl.querySelector('.cur'), fill = wave.querySelector('.wv-bar .fill'), bar = wave.querySelector('.wv-bar'), backEl = wave.querySelector('.wv-back');
+    // 编号 1780 第 5 夜（二餐，预算 66）的真实搜索：每叠按编号洗好的顺序，取自 src/free/wave-tables.js 与 encounter.js 的回溯
+    const BUDGET = 66;
+    const WAVE = [
+      ['正面起势', [[16, [['scholar', 2], ['scammer', 1], ['elder', 1]]], [15, [['elder', 1], ['scholar', 1], ['deadline', 3]]]]],
+      ['重远程合', [[17, [['treant', 1], ['scammer', 1], ['scholar', 2]]], [17, [['treant', 1], ['elder', 1], ['deadline', 2]]], [17, [['elder', 1], ['treant', 1], ['scammer', 1]]]]],
+      ['上路侧击', [[17, [['treant', 1], ['scholar', 2], ['deadline', 2]]], [16, [['elder', 1], ['scammer', 1], ['deadline', 3]]]]],
+      ['决胜加压', [[17, [['treant', 1], ['scammer', 1], ['elder', 1]]], [17, [['elder', 1], ['treant', 1], ['deadline', 2]]]]],
+    ];
+    let stacks = [], spent = 0;
+    function buildWave() {
+      slotsBox.innerHTML = WAVE.map(([name, cards]) => `<div class="wv-slot"><b>${name}</b><div class="stack">${cards.map(([cost], k) =>
+        `<div class="wv-card" style="--k:${k}"><div class="front"><div class="foes"></div><b class="cost">${cost}</b></div><div class="back">?</div></div>`).join('')}</div></div>`).join('');
+      stacks = [...slotsBox.querySelectorAll('.stack')].map((st, i) => [...st.children].map((card, k) => {
+        const foes = card.querySelector('.foes');
+        WAVE[i][1][k][1].forEach(([u, n]) => { const row = document.createElement('span'); row.append(makeSpr(u)); row.insertAdjacentHTML('beforeend', `<em>×${n}</em>`); foes.append(row); });
+        return card;
+      }));
+      spent = 0; curEl.textContent = '0'; fill.style.width = '0%'; numEl.className = 'wv-num'; bar.className = 'wv-bar';
+    }
+    const setSpent = (v, over) => {
+      spent = v; curEl.textContent = v; fill.style.width = Math.min(100, v / BUDGET * 100) + '%';
+      numEl.className = 'wv-num' + (over ? ' over' : v >= BUDGET * .9 ? ' ok' : '');
+      bar.className = 'wv-bar' + (over ? ' over' : v >= BUDGET * .9 ? ' ok' : '');
+      if (over) { numEl.animate([{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 400 }); }
+    };
+    // 翻牌：转到侧面时换面
+    // 换面按计时器走、只认最后一次的目标朝向，后台标签页节流时也不会翻错
+    function flip(card, up) {
+      card.dataset.up = up ? '1' : '';
+      card.animate([{ transform: 'translateY(var(--y)) rotateY(0)' }, { transform: 'translateY(var(--y)) rotateY(90deg)' }], { duration: 140, easing: 'ease-in' });
+      H.at(.14, () => {
+        card.classList.toggle('up', !!card.dataset.up);
+        card.animate([{ transform: 'translateY(var(--y)) rotateY(-90deg)' }, { transform: 'translateY(var(--y)) rotateY(0)' }], { duration: 160, easing: 'ease-out' });
+      });
+    }
+    function take(i, k, t) {
+      H.at(t, () => { const c = stacks[i][k]; c.classList.add('top'); flip(c, true); });
+      H.at(t + .32, () => setSpent(spent + WAVE[i][1][k][0]));
+    }
+    function reject(i, k, t) {
+      H.at(t, () => { const c = stacks[i][k]; c.classList.add('top'); flip(c, true); });
+      H.at(t + .32, () => { setSpent(spent + WAVE[i][1][k][0], true); stacks[i][k].classList.add('bad'); });
+      H.at(t + .95, () => { const c = stacks[i][k]; c.classList.remove('bad', 'top'); flip(c, false); setSpent(spent - WAVE[i][1][k][0]); });
+    }
+    function shuffle() {
+      stacks.flat().forEach((c, n) => c.animate([{ transform: 'translateY(var(--y))' }, { transform: `translate(${n % 2 ? 46 : -46}px, calc(var(--y) - 30px)) rotate(${n % 2 ? 8 : -8}deg)` }, { transform: 'translateY(var(--y))' }],
+        { duration: 520, delay: (n % 3) * 70, easing: 'ease-in-out' }));
+    }
     const STREAMS = [
       ['地图与风波', 'random(编号)', s => s],
       ['上岗领用', 'random(编号×17+3)', s => s * 17 + 3],
@@ -327,7 +398,7 @@
       return plan;
     }
     function play() {
-      H.stop(); H.step(-1); seedEl.textContent = '----'; planBox.innerHTML = ''; server.classList.remove('on'); res.className = 'box res'; res.textContent = '';
+      H.stop(); H.step(-1); seedEl.textContent = '----'; planBox.innerHTML = ''; main.classList.remove('wave'); backEl.classList.remove('on'); buildWave();
       rows.forEach(r => { r.classList.remove('in', 'hot'); r.querySelectorAll('i').forEach(i => i.textContent = '.--'); }); paths.forEach(p => p.classList.remove('on', 'hot'));
       // ① 一个编号
       H.at(.4, () => H.step(0)); typeSeed(.6, '1708');
@@ -344,25 +415,23 @@
       H.at(7.4, () => { roll(1708, 40); showPlan(1708, A); });
       typeSeed(9.6, '1780');
       H.at(10.4, () => { roll(1780, 40); showPlan(1780, A); });
-      // ④ 服务器重放核对
-      H.at(13, () => { H.step(3); typeSeed(0, '1708'); });
-      H.at(13.7, () => { roll(1708, 40); showPlan(1708); server.classList.add('on'); save.textContent = '存档 · 1708'; srv.textContent = '服务器用编号重算七夜'; });
-      // 服务器逐夜核对：扫描框一张张走过，对上就打勾
-      const scan = (t, bad) => [...Array(7)].forEach((_, i) => {
-        H.at(t + i * .22, () => { const c = planBox.children[i]; [...planBox.children].forEach(x => x.classList.remove('scan')); c.classList.add('scan'); });
-        H.at(t + i * .22 + .18, () => { const c = planBox.children[i]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); if (bad && i === 6) c.classList.add('diff', 'bad'); else c.classList.add('same'); });
+      // ④ 每夜来什么敌人：1780 的第 5 夜，按预算从四叠出怪卡里搜出一组，超了就退一步换一张
+      H.at(13, () => {
+        H.step(3); main.classList.add('wave');
+        [...planBox.children].forEach((c, i) => { c.classList.remove('same', 'diff'); c.classList.toggle('dim', i !== 4); });
+        planBox.children[4].classList.add('scan');
       });
-      scan(14.8);
-      H.at(16.5, () => { res.className = 'box res ok'; res.textContent = '✓ 对得上，收下'; });
-      H.at(17.4, () => {
-        save.textContent = '改过的存档'; res.className = 'box res'; res.textContent = '';
-        [...planBox.children].forEach(c => c.classList.remove('same'));
-        const c = planBox.children[6]; c.className = 'nt'; c.innerHTML = `<b>第 7 夜</b><div class="thumb" style="background-image:url(${MAP_IMG['dining-hall']})"></div><div class="sp none">无风波</div>`;
-        c.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 350 });
+      H.at(13.7, shuffle);
+      take(0, 0, 14.5); take(1, 0, 15.2); take(2, 0, 15.9);
+      reject(3, 0, 16.7); reject(3, 1, 17.8);
+      H.at(18.9, () => {
+        backEl.classList.remove('on'); void backEl.offsetWidth; backEl.classList.add('on');
+        const c = stacks[2][0]; c.classList.remove('top'); flip(c, false); setSpent(spent - WAVE[2][1][0][0]);
       });
-      scan(18.1, true);
-      H.at(19.8, () => { res.className = 'box res bad'; res.textContent = '✗ 对不上，拒收'; });
-      H.at(20.6, () => H.step(4));
+      take(2, 1, 19.6);
+      take(3, 0, 20.4);
+      H.at(21.1, () => { const c = planBox.children[4]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); c.classList.add('same'); });
+      H.at(21.4, () => H.step(4));
     }
     slide.addEventListener('enter', play);
     slide.addEventListener('leave', H.stop);
