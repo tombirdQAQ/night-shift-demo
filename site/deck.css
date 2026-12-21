@@ -1053,8 +1053,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 @keyframes kb { from { transform: scale(1.14) translate(2%, 1%); } to { transform: scale(1.02); } }
 .pd-screen .sc.dark { background-color: #0b1020; }
 .pd-screen .fx { position: absolute; inset: 0; pointer-events: none; }
-.pd-screen .cap { position: absolute; left: 0; top: 0; padding: 8px 22px; font-size: 34px; font-weight: 900; background: var(--amber); color: var(--amber-ink); opacity: 0; transform: translateX(-30px); transition: all .35s; }
-.pd-screen .cap.on { opacity: 1; transform: none; }
 .pd-screen .duo { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #05080f; }
 .pd-screen .duo > div { position: relative; background: center / cover; }
 .pd-screen .duo > div i { position: absolute; inset: 0; background: center / cover; clip-path: inset(0 100% 0 0); transition: clip-path 1.1s cubic-bezier(.6,0,.3,1); }
