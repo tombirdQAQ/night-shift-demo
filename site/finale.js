@@ -385,12 +385,7 @@
         H.at(4.9, () => collect('.actor', 1));
         H.at(5.9, () => lineup(FOES, 'siyuan-lake', '思源湖 · 校园来敌', 'walk'));
         H.at(8.0, () => collect('.actor', 2));
-        return;
-      }
-
-      if (k === 1) {
-        setTilesDone(2);
-        H.at(.15, () => scene(`
+        H.at(9.0, () => scene(`
           <div class="mail-popup">
             <img src="img/mail-card@2x.png" alt="校园邮件：图书馆超期免罚券领取确认">
             <i class="sender"></i><i class="shown"></i><i class="actual"></i>
@@ -399,22 +394,17 @@
             <div>显示域名<strong>lib.hjtu.edu.cn</strong></div>
             <div>实际域名<strong>hjtu-lib-claim.top</strong></div>
           </div>`, { bg: 'img/mail-field@2x.png', cap: '战斗邮件 · 辨真伪' }));
-        H.at(2.3, () => count(3));
-        H.at(4.5, () => scene(`<div class="stk-grid">${Array.from({ length: 58 }, (_, j) => `<span><i class="stk" style="background-position:-${j % 10 * 48}px -${Math.floor(j / 10) * 48}px;animation-delay:${j * 13}ms"></i></span>`).join('')}</div>`, { dark: true, cap: '交我贴' }));
-        H.at(6.2, packStickers);
-        H.at(7.2, () => scene(`<div class="ach">${awards.map((n, j) =>
+        H.at(11.2, () => count(3));
+        H.at(13.4, () => scene(`<div class="stk-grid">${Array.from({ length: 58 }, (_, j) => `<span><i class="stk" style="background-position:-${j % 10 * 48}px -${Math.floor(j / 10) * 48}px;animation-delay:${j * 13}ms"></i></span>`).join('')}</div>`, { dark: true, cap: '交我贴' }));
+        H.at(15.1, packStickers);
+        H.at(16.1, () => scene(`<div class="ach">${awards.map((n, j) =>
           `<i class="award-icon" style="background-position:-${n % 10 * 96}px -${Math.floor(n / 10) * 96}px;animation-delay:${j * 18}ms"></i>`).join('')}</div>`,
           { dark: true, cap: '值班成就' }));
-        H.at(8.9, () => collect('.award-icon', 5));
-        H.at(9.8, spectrum);
-        H.at(10.8, () => count(6));
-        H.at(12.0, () => cur?.classList.add('coda'));
-        return;
-      }
-
-      if (k === 2) {
-        setTilesDone(6);
-        H.at(.15, () => scene(`
+        H.at(17.8, () => collect('.award-icon', 5));
+        H.at(18.7, spectrum);
+        H.at(19.7, () => count(6));
+        H.at(20.9, () => cur?.classList.add('coda'));
+        H.at(21.4, () => scene(`
           <div class="devices">
             <div class="desktop"><i></i>桌面端</div>
             <div class="tablet"><i></i>平板</div>
@@ -426,16 +416,16 @@
             <span><i></i>触屏</span>
           </div>
           <small class="platform-note">暂不支持 HarmonyOS<sup>®</sup> NEXT</small>`, { dark: true, cap: '多端适配' }));
-        H.at(1.2, () => count(7));
-        H.at(3.4, () => {
+        H.at(22.5, () => count(7));
+        H.at(24.6, () => {
           scene('<div class="logo"><div class="title-logo dawn"></div></div><div class="both">完整剧情 + 临时加班</div>', { bg: 'img/title-dawn.png', kb: true });
           tiles.forEach(t => t.classList.remove('hot'));
         });
-        tiles.forEach((t, j) => H.at(4.0 + j * .09, () => { t.classList.add('hot'); H.at(4.5 + j * .09, () => t.classList.remove('hot')); }));
+        tiles.forEach((t, j) => H.at(25.2 + j * .09, () => { t.classList.add('hot'); H.at(25.7 + j * .09, () => t.classList.remove('hot')); }));
         return;
       }
 
-      if (k === 3) {
+      if (k === 1) {
         setTilesDone(7);
         scene('<div class="logo"><div class="title-logo dawn"></div></div><div class="both">完整剧情 + 临时加班</div>', { bg: 'img/title-dawn.png', kb: true });
         H.at(.15, () => {
