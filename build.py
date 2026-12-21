@@ -10,15 +10,15 @@ if (source/'index.html').exists():
         shutil.copyfile(p,target)
     index=site/'index.html'
     index.write_text(index.read_text().replace('</body>','<script src="offline.js"></script>\n</body>'))
-worker=Path('worker.js').read_text()
+worker=Path('worker.js').read_text(encoding='utf-8')
 digest=hashlib.sha256(worker.encode())
 files=[]
-for p in sorted(site.rglob('*')):
+for p in sorted(site.rglob('*'), key=lambda x: x.relative_to(site).as_posix()):
     if not p.is_file() or p.name in {'sw.js','_headers','.DS_Store'}: continue
-    path='/' if p.name=='index.html' else '/'+str(p.relative_to(site))
+    path='/' if p.name=='index.html' else '/'+p.relative_to(site).as_posix()
     files.append(path)
     digest.update(path.encode())
     digest.update(p.read_bytes())
 version='night-shift-'+digest.hexdigest()[:16]
-(site/'sw.js').write_text(f'const version = "{version}", files = {json.dumps(files)};\n'+worker)
+(site/'sw.js').write_text(f'const version = "{version}", files = {json.dumps(files)};\n'+worker, encoding='utf-8', newline='\n')
 print(version,len(files))

@@ -113,10 +113,14 @@
   }
 
   /* ---------- 状态 ---------- */
-  let W, t0, last, phase, simT = 0;
+  let W, last, phase, simT = 0, phaseT = 0, morphing = false;
+  let rafId = null;
+  function makeBaseWorld() {
+    return { enemies: [], towers: [], shots: [], fx: [], floats: [], spawnT: {}, base: 10, dur: 10, stone: false, stoneAt: 0, routeShow: 0, money: 20, alumniT: 0, flash: 0, nextId: 1, m: 0, ghosts: [] };
+  }
   function reset() {
-    W = { enemies: [], towers: [], shots: [], fx: [], floats: [], spawnT: {}, base: 10, dur: 10, stone: false, money: 20, alumniT: 0, flash: 0, nextId: 1 };
-    t0 = performance.now(); last = t0; phase = -1; simT = 0;
+    W = makeBaseWorld();
+    last = performance.now(); phase = -1; simT = 0; phaseT = 0; morphing = false;
     qs.forEach(q => q.className = '');
   }
   function enemy(path, o = {}) {
@@ -124,10 +128,27 @@
   }
   function float(x, y, text, color, size = 26) { W.floats.push({ x, y, text, color, size, age: 0 }); }
 
-  function enterPhase(p) {
+  function setStage(p) {
+    if (!W) reset();
+    const prev = phase;
     phase = p;
+    phaseT = 0;
     qs.forEach((q, i) => q.className = i < p ? 'done' : i === p ? 'on' : '');
-    if (p === 1) {
+
+    if (p === 0) {
+      W = makeBaseWorld();
+      simT = 0;
+      morphing = false;
+      W.m = 0;
+      W.towers = [
+        { kind: 'v0', ...V0.slots[0], cd: 0, pop: 1 },
+        { kind: 'v0', ...V0.slots[3], cd: 0, pop: 1 },
+        { kind: 'v0', ...V0.slots[5], cd: 0, pop: 1 },
+      ];
+      return;
+    }
+
+    if (p === 1 && prev === 0) {
       for (const e of W.enemies) W.fx.push({ x: e.x, y: e.y, kind: 'pop', age: 0 });
       W.enemies = []; W.shots = [];
       const old = W.towers.filter(k => k.kind === 'v0'), o = old[0] ?? V0.slots[0];
@@ -136,39 +157,81 @@
         { kind: 'guard', x: 180, y: 140, from: { x: o.x, y: o.y }, hp: 100, max: 100, block: 2, held: [], cd: 0, pop: 1 },
         { kind: 'mist', x: 180, y: 220, from: { x: o.x, y: o.y }, cd: .4, pop: 1 },
       ];
+      W.m = 0; W.stone = false; W.stoneAt = 0; W.routeShow = 0; W.spawnT = {};
+      morphing = true;
+      return;
     }
-    if (p === 2) W.routeShow = 0;
-    if (p === 3) { W.money = 20; W.alumniT = 0; }
+
+    morphing = false;
+    W.m = 1;
+    W.ghosts = [];
+    if (p === 1) {
+      W.enemies = []; W.shots = []; W.fx = []; W.floats = []; W.spawnT = {};
+      W.dur = 10; W.stone = false; W.stoneAt = 0; W.routeShow = 0;
+      W.towers = [
+        { kind: 'guard', x: 180, y: 140, hp: 100, max: 100, block: 2, held: [], cd: 0, pop: 1 },
+        { kind: 'mist', x: 180, y: 220, cd: .4, pop: 1 },
+      ];
+      return;
+    }
+
+    // p === 2 or p === 3: ensure base v1 towers exist
+    if (prev !== 2 && prev !== 3) {
+      W.enemies = []; W.shots = []; W.fx = []; W.floats = []; W.spawnT = {};
+      W.dur = 10;
+      W.towers = [
+        { kind: 'guard', x: 180, y: 140, hp: 100, max: 100, block: 2, held: [], cd: 0, pop: 1 },
+        { kind: 'mist', x: 180, y: 220, cd: .4, pop: 1 },
+        { kind: 'mist', x: 380, y: 300, cd: .8, pop: 1 },
+      ];
+    } else if (!W.towers.some(k => k.kind === 'mist' && k.x === 380)) {
+      W.towers.push({ kind: 'mist', x: 380, y: 300, cd: .8, pop: 0 });
+    }
+
+    if (p === 2) {
+      W.towers = W.towers.filter(k => k.kind !== 'alumni');
+      W.routeShow = prev === 3 ? 1 : 0;
+      W.stone = false;
+      W.stoneAt = 0;
+      for (const e of W.enemies) {
+        if (e.path === N_DET && e.d < distOn(N_DET, P(420, 340))) { e.path = N_MAIN; e.len = lenOf(N_MAIN); }
+        if (e.path === S_DET && e.d < distOn(S_DET, P(420, 340))) { e.path = S_MAIN; e.len = lenOf(S_MAIN); }
+      }
+      if (prev === 3) { W.stone = true; W.stoneAt = 1; }
+    }
+
+    if (p === 3) {
+      W.routeShow = 1;
+      W.stone = true;
+      W.stoneAt = 1;
+      for (const e of W.enemies) {
+        if (e.path === N_MAIN && e.d < distOn(N_MAIN, P(420, 340))) { e.path = N_DET; e.len = lenOf(N_DET); }
+        if (e.path === S_MAIN && e.d < distOn(S_MAIN, P(420, 340))) { e.path = S_DET; e.len = lenOf(S_DET); }
+      }
+      if (!W.towers.some(k => k.kind === 'alumni')) {
+        W.towers.push({ kind: 'alumni', x: 700, y: 240, cd: 0, pop: 0 });
+      }
+      W.money = 20; W.alumniT = 0;
+    }
   }
 
-  /* ---------- 剧本 ---------- */
-  const script = [
-    [0, () => W.towers.push({ kind: 'v0', ...V0.slots[0], cd: 0, pop: 1 })],
-    [1.6, () => W.towers.push({ kind: 'v0', ...V0.slots[3], cd: 0, pop: 0 })],
-    [2.6, () => W.towers.push({ kind: 'v0', ...V0.slots[5], cd: 0, pop: 0 })],
-    [18.2, () => W.towers.push({ kind: 'mist', x: 380, y: 300, cd: 0.8, pop: 0 })],
-    [19.6, () => {
+  function spawnRules(dt) {
+    const every = (key, period, fn) => { W.spawnT[key] = (W.spawnT[key] ?? period * .6) + dt; if (W.spawnT[key] >= period) { W.spawnT[key] -= period; fn(); } };
+    if (phase === 0) every('v0', .9, () => enemy(V0.path, { hp: 70, speed: 220 }));
+    if (phase >= 1 && (!morphing || W.m >= 1)) every('n', phase === 1 ? 1.1 : 1.5, () => enemy(W.stone ? N_DET : N_MAIN, { gate: 0 }));
+    if (phase >= 2) every('s', 1.9, () => enemy(W.stone ? S_DET : S_MAIN, { gate: 1 }));
+  }
+
+  /* ---------- 规则 ---------- */
+  function step(dt) {
+    if (phase === 2 && !W.stone && phaseT >= 1.2) {
       W.stone = true; W.stoneAt = 0;
       for (const e of W.enemies) {
         if (e.path === N_MAIN && e.d < distOn(N_MAIN, P(420, 340))) { e.path = N_DET; e.len = lenOf(N_DET); }
         if (e.path === S_MAIN && e.d < distOn(S_MAIN, P(420, 340))) { e.path = S_DET; e.len = lenOf(S_DET); }
       }
-    }],
-    [25.6, () => { W.towers.push({ kind: 'alumni', x: 700, y: 240, cd: 0, pop: 0 }); }],
-  ];
-  let scriptIdx;
-
-  function spawnRules(t, dt) {
-    const every = (key, period, fn) => { W.spawnT[key] = (W.spawnT[key] ?? period * .6) + dt; if (W.spawnT[key] >= period) { W.spawnT[key] -= period; fn(); } };
-    if (phase === 0 && t < 7.2) every('v0', .6, () => enemy(V0.path, { hp: 70, speed: 270 }));
-    if (phase >= 1 && t >= PH[1] + MORPH) every('n', phase === 1 ? 1.1 : 1.5, () => enemy(W.stone ? N_DET : N_MAIN, { gate: 0 }));
-    if (phase >= 2) every('s', 1.9, () => enemy(W.stone ? S_DET : S_MAIN, { gate: 1 }));
-  }
-
-  /* ---------- 规则 ---------- */
-  function step(t, dt) {
-    while (scriptIdx < script.length && t >= script[scriptIdx][0]) script[scriptIdx++][1]();
-    spawnRules(t, dt);
+    }
+    spawnRules(dt);
     const guards = W.towers.filter(k => k.kind === 'guard');
     for (const e of W.enemies) {
       e.slow = Math.max(0, e.slow - dt);
@@ -358,16 +421,16 @@
   }
 
   function frame(now) {
-    if (!slide.classList.contains('active')) return;
-    requestAnimationFrame(frame);
+    if (!slide.classList.contains('active')) { rafId = null; return; }
+    rafId = requestAnimationFrame(frame);
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     if (!live) { g.setTransform(2, 0, 0, 2, 0, 0); g.fillStyle = '#1b1f26'; g.fillRect(0, 0, 960, 540); return; }
-    simT += dt; const t = simT;
-    W.m = ease(clamp01((t - PH[1]) / MORPH));
-    const p = t >= PH[3] ? 3 : t >= PH[2] ? 2 : t >= PH[1] ? 1 : 0;
-    if (p !== phase) enterPhase(p);
-    if (t >= END && !qs[3].classList.contains('done')) qs[3].className = 'done';
-    step(t, dt);
+    simT += dt; phaseT += dt;
+    if (morphing) {
+      W.m = ease(clamp01(phaseT / MORPH));
+      if (phaseT >= MORPH) morphing = false;
+    }
+    step(dt);
     for (const s of W.shots) s.age += dt; W.shots = W.shots.filter(s => s.age < .12);
     for (const f of W.fx) f.age += dt; W.fx = W.fx.filter(f => f.kind === 'mist' ? (f.pulses > 0 || f.next > -.2) : f.age < .35);
     for (const f of W.floats) f.age += dt; W.floats = W.floats.filter(f => f.age < 1.6);
@@ -375,14 +438,30 @@
     g.setTransform(2, 0, 0, 2, 0, 0);
     g.fillStyle = '#1b1f26'; g.fillRect(0, 0, 960, 540);
     phase === 0 ? drawV0() : drawV1();
-    drawUnits(); drawHud(t);
+    drawUnits(); drawHud(simT);
     g.globalAlpha = 1;
   }
   let live = false;
-  const start = () => {
-    reset(); scriptIdx = 0; live = true; slide.classList.add('live');
-    requestAnimationFrame(t => { last = t; frame(t); });
+  function ensureLoop() {
+    if (rafId != null) return;
+    last = performance.now();
+    rafId = requestAnimationFrame(t => { last = t; frame(t); });
+  }
+  const stop = () => {
+    live = false;
+    if (rafId != null) { cancelAnimationFrame(rafId); rafId = null; }
   };
-  slide.addEventListener('enter', start);
-  if (slide.classList.contains('active')) start();
+  const onStep = e => {
+    live = true; slide.classList.add('live');
+    setStage(e.detail);
+    ensureLoop();
+  };
+  slide.addEventListener('enter', () => { reset(); live = true; slide.classList.add('live'); ensureLoop(); });
+  slide.addEventListener('step', onStep);
+  slide.addEventListener('leave', stop);
+  if (slide.classList.contains('active')) {
+    reset(); live = true; slide.classList.add('live');
+    setStage(Number(slide.dataset.k || 0));
+    ensureLoop();
+  }
 })();

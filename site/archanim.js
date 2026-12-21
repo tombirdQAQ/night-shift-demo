@@ -126,30 +126,50 @@
     }));
   }
 
-  function play() {
-    stop(); step(-1);
-    slide.classList.remove('layered', 'beat', 'reuse'); pills.innerHTML = '';
-    [...wires.querySelectorAll('path')].forEach(p => p.classList.remove('on')); xg.classList.remove('on');
-    useEls.forEach(u => { u.classList.remove('in', 'hit'); u.querySelector('.big').textContent = '0'; });
-    Object.values(blocks).forEach(({ el, r }) => { el.classList.remove('in', 'dim', 'ping', 'pulse'); place(el, [r.x, r.y, r.w, r.h]); });
-    // ① 代码地图：按大小依次弹出
-    Object.values(blocks).sort((a, b) => b.r.v - a.r.v).forEach((b, i) => at(.3 + i * .13, () => b.el.classList.add('in')));
-    // 按职责归位：表现 / 规则 / 平台
-    at(2.9, () => { step(0); slide.classList.add('layered'); Object.entries(blocks).forEach(([k, b]) => place(b.el, LAYER[k])); });
-    deps.forEach((p, i) => at(4.1 + i * .12, () => p.classList.add('on')));
-    at(5.0, () => no.classList.add('on'));
-    at(5.5, () => xg.classList.add('on'));
-    // ② 一帧
-    at(7.2, () => {
-      step(1); no.classList.remove('on'); xg.classList.remove('on'); slide.classList.add('beat');
-      ['free', 'account', 'site', 'loading'].forEach(k => blocks[k].el.classList.add('dim')); beat();
+  function setLayeredInstant() {
+    slide.classList.add('layered');
+    slide.classList.remove('beat', 'reuse');
+    no.classList.remove('on'); xg.classList.remove('on');
+    Object.entries(blocks).forEach(([k, b]) => {
+      b.el.classList.add('in');
+      b.el.classList.remove('dim', 'ping', 'pulse');
+      place(b.el, LAYER[k]);
     });
-    // ③ 四处复用
-    at(13.6, () => { step(2); reuse(); });
-    at(17.2, () => step(3));
+    deps.forEach(p => p.classList.add('on'));
+    useW.forEach(p => p.classList.remove('on'));
+    useEls.forEach(u => { u.classList.remove('in', 'hit'); u.querySelector('.big').textContent = '0'; });
   }
-  function stop() { timers.forEach(clearTimeout); timers = []; loops.forEach(clearInterval); loops = []; cancelAnimationFrame(raf); }
-  slide.addEventListener('enter', play);
+
+  function goStage(k) {
+    stop(); step(k); pills.innerHTML = '';
+    if (k === 0) {
+      slide.classList.remove('layered', 'beat', 'reuse');
+      [...wires.querySelectorAll('path')].forEach(p => p.classList.remove('on')); xg.classList.remove('on');
+      useEls.forEach(u => { u.classList.remove('in', 'hit'); u.querySelector('.big').textContent = '0'; });
+      Object.values(blocks).forEach(({ el, r }) => { el.classList.remove('in', 'dim', 'ping', 'pulse'); place(el, [r.x, r.y, r.w, r.h]); });
+      Object.values(blocks).sort((a, b) => b.r.v - a.r.v).forEach((b, i) => at(.2 + i * .1, () => b.el.classList.add('in')));
+      at(2.1, () => { slide.classList.add('layered'); Object.entries(blocks).forEach(([key, b]) => place(b.el, LAYER[key])); });
+      deps.forEach((p, i) => at(3.1 + i * .12, () => p.classList.add('on')));
+      at(3.9, () => no.classList.add('on'));
+      at(4.35, () => xg.classList.add('on'));
+      return;
+    }
+    if (k === 1) {
+      setLayeredInstant();
+      slide.classList.add('beat');
+      ['free', 'account', 'site', 'loading'].forEach(key => blocks[key].el.classList.add('dim'));
+      beat();
+      return;
+    }
+    if (k === 2) {
+      setLayeredInstant();
+      ['free', 'account', 'site', 'loading'].forEach(key => blocks[key].el.classList.add('dim'));
+      reuse();
+      at(3.2, () => step(3));
+    }
+  }
+  function stop() { timers.forEach(clearTimeout); timers = []; loops.forEach(clearInterval); loops = []; cancelAnimationFrame(raf); raf = null; }
+  slide.addEventListener('step', e => goStage(e.detail));
   slide.addEventListener('leave', stop);
-  if (slide.classList.contains('active')) play();
+  if (slide.classList.contains('active')) goStage(Number(slide.dataset.k || 0));
 })();
