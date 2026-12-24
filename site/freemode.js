@@ -439,17 +439,18 @@
       [...text].forEach((_, i) => H.at(t + i * .16, () => { seedEl.textContent = text.slice(0, i + 1).padEnd(3, '-'); }));
       H.at(t + text.length * .16, () => { seedBox.classList.remove('flash'); void seedBox.offsetWidth; seedBox.classList.add('flash'); if (paths[0].classList.contains('on')) pulse(); });
     }
-    function showPlan(seed, compare) {
+    const note = slide.querySelector('.sd-note');
+    const say = (seed, text) => { note.innerHTML = `<b>${seed}</b>${text}`; note.classList.remove('in'); void note.offsetWidth; note.classList.add('in'); };
+    function showPlan(seed) {
       const plan = makePlan(seed, 'normal', 2);
       planBox.innerHTML = plan.map((p, i) => {
-        const same = compare && compare[i].map === p.map && compare[i].special === p.special;
-        return `<div class="nt flip ${compare ? (same ? 'same' : 'diff') : ''}" style="animation-delay:${i * 90}ms;--d:${i * 90 + 320}ms">${nightCard(p, i + 1)}</div>`;
+        return `<div class="nt flip" style="animation-delay:${i * 90}ms">${nightCard(p, i + 1)}</div>`;
       }).join('');
       return plan;
     }
     function goStage(k) {
       H.stop(); H.step(k);
-      seedEl.textContent = '---'; planBox.innerHTML = ''; main.classList.remove('wave'); buildWave();
+      seedEl.textContent = '---'; planBox.innerHTML = ''; note.classList.remove('in'); main.classList.remove('wave'); buildWave();
       rows.forEach(r => { r.classList.remove('in', 'hot'); r.querySelectorAll('i').forEach(i => i.textContent = '.--'); });
       paths.forEach(p => p.classList.remove('on', 'hot'));
 
@@ -472,9 +473,12 @@
         const A = makePlan(114, 'normal', 2);
         planBox.innerHTML = A.map((p, i) => `<div class="nt">${nightCard(p, i + 1)}</div>`).join('');
         typeSeed(.2, '114');
-        H.at(.95, () => { roll(114, 38); showPlan(114, A); });
-        typeSeed(2.7, '514');
-        H.at(3.45, () => { roll(514, 38); showPlan(514, A); });
+        H.at(.95, () => { roll(114, 38); showPlan(114); });
+        H.at(1.9, () => say(114, '再输一次，七夜一模一样'));
+        typeSeed(3.7, '514');
+        H.at(3.7, () => note.classList.remove('in'));
+        H.at(4.45, () => { roll(514, 38); showPlan(514); });
+        H.at(5.4, () => say(514, '换个编号，七夜重新安排'));
         return;
       }
       if (k === 3) {
@@ -485,7 +489,6 @@
         main.classList.add('wave');
         H.at(.55, shuffle);
         take(0, 1.4); take(1, 2.6); take(2, 3.8); take(3, 5);
-        H.at(5.9, () => { const c = planBox.children[4]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); c.classList.add('same'); });
         H.at(6.2, () => H.step(4));
       }
     }

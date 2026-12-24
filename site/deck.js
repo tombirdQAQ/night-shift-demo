@@ -378,12 +378,14 @@ function branchWipe(swap) {
   };
   requestAnimationFrame(tickB);
 }
-/* 胶片转场：三条胶片带着实机截图从两侧高速滑入盖满屏幕 → 换页 → 继续滑走（用于 data-trans="film"） */
+/* 胶片转场：三条胶片从两侧滑入盖满屏幕 → 换页 → 滚动慢下来，正中一格是正在播放的战斗短片 → 镜头推进这一格直到铺满（用于 data-trans="film"） */
 const FILM_IMGS = ['dining-hall-gameplay.png', 'siyuan-lake-gameplay.png', 'mail-desktop@2x.png', 'title-night.png', 'dining-hall.webp', 'siyuan-lake.webp', 'title-dawn.png', 'dining-hall-sketch.jpg', 'siyuan-lake-sketch.jpg']
   .map(f => { const im = new Image(); im.src = 'img/' + f; return im; });
 function filmWipe(swap) {
   wiping = true;
-  window.deckBgm?.('dawn'); // 胶片盖住画面时先收掉上一页配乐。
+  window.deckBgm?.(null); // 胶片盖住画面时先收掉上一页配乐，短片开播时再起「最后防线」。
+  const film = document.querySelector('.pd-live video');
+  film.pause(); film.currentTime = 0;
   const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; cv.className = 'wipe'; stage.appendChild(cv);
   const g = cv.getContext('2d'), SH = 360, FW = 420, FH = 236, GAP = 30, HOLE = 22;
   // 预先画好每条胶片（比屏幕宽一倍，便于滚动）
@@ -399,21 +401,24 @@ function filmWipe(swap) {
     }
     return c;
   });
-  const IN = 520, HOLD = 560, OUT = 560, t0 = performance.now(); let swapped = false;
+  const IN = 520, ZOOM = 1080, PUSH = 950, t0 = performance.now(); let swapped = false;
   const tickF = now => {
-    const t = now - t0; g.clearRect(0, 0, 1920, 1080);
+    const t = now - t0, u = Math.max(0, Math.min(1, (t - ZOOM) / PUSH));
+    // 按对数推进，镜头速度看起来才均匀
+    const k = (1920 / FW) ** (u * u * (3 - 2 * u));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1920, 1080);
+    g.setTransform(k, 0, 0, k, 960 * (1 - k), 540 * (1 - k));
+    const rest = Math.max(0, (ZOOM - t) / 1000) ** 1.6 * 420;
     strips.forEach((c, r) => {
       const dir = r % 2 ? -1 : 1, d = r * 60;
-      let x;
-      const drift = (t / 1000) * 260 * dir; // 盖住时仍在慢慢走
-      if (t < IN + d) { const u = Math.max(0, (t - d) / IN), e = 1 - (1 - u) ** 3; x = -dir * 1920 * (1 - e); }
-      else if (t < IN + HOLD + d) x = 0;
-      else { const u = Math.min(1, (t - IN - HOLD - d) / OUT), e = u * u * u; x = dir * 1920 * e; }
-      const off = ((drift % 1920) + 1920) % 1920;
+      const e = 1 - (1 - Math.max(0, Math.min(1, (t - d) / IN))) ** 3, x = -dir * 1920 * (1 - e);
+      // 停下时中间一条的第 4 格正好在屏幕正中
+      const off = r === 1 ? 612 + rest : 900 - rest;
       g.drawImage(c, off, 0, 1920, SH, x, r * SH, 1920, SH);
+      if (r === 1 && film.readyState >= 2) g.drawImage(film, 750 - rest + x, 540 - FH / 2, FW, FH);
     });
     if (!swapped && t >= IN + 140) { swapped = true; swap(); }
-    if (t < IN + HOLD + OUT + 120) requestAnimationFrame(tickF); else { cv.remove(); wiping = false; }
+    if (t < ZOOM + PUSH) requestAnimationFrame(tickF); else { cv.remove(); wiping = false; }
   };
   requestAnimationFrame(tickF);
 }

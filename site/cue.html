@@ -501,7 +501,7 @@
   <div class="sheet-backdrop" id="tocSheet" role="dialog" aria-modal="true" aria-label="幻灯片目录">
     <div class="sheet">
       <div class="sheet-hd">
-        <span>跳转页面（15 页 · 目标 9:40）</span>
+        <span>跳转页面（15 页 · 目标 9:55）</span>
         <button id="tocClose" type="button">关闭</button>
       </div>
       <div class="sheet-list" id="tocList"></div>
@@ -641,7 +641,7 @@ function render(scroll = true) {
     const hasNextStep = idx < nSteps - 1;
     const hasNextSlide = curSlide < TOTAL_SLIDES - 1;
     foot.textContent = hasNextStep
-      ? `讲完后 ▶ 按翻页笔进第 ${idx + 2} 步`
+      ? st.auto ? `⏱ 放完自动进第 ${idx + 2} 步` : `讲完后 ▶ 按翻页笔进第 ${idx + 2} 步`
       : hasNextSlide
         ? `讲完后 ▶ 按翻页笔翻下一页（${DECK[curSlide + 1].title}）`
         : '✔ 演讲结束';

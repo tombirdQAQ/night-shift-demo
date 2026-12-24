@@ -35,7 +35,7 @@
     return (ctx?.sampleRate || 48000) / (analyser?.fftSize || 2048);
   };
   const load = key => buffers[key] ??= fetch(`audio/${key}.m4a`).then(r => r.arrayBuffer()).then(b => audio().decodeAudioData(b));
-  ['prep', 'defend', 'escalate', 'final', 'accent', 'dawn', 'morning', 'takeover'].forEach(k => load(k).catch(() => {}));
+  ['prep', 'defend', 'escalate', 'final', 'accent', 'dawn', 'morning', 'takeover', 'battle'].forEach(k => load(k).catch(() => {}));
 
   function voice(buf, at, offset, loopBars) {
     const s = ctx.createBufferSource(); s.buffer = buf;
@@ -60,7 +60,7 @@
 
   /* ---------- 轻声 BGM ---------- */
   // handoff：刚离开音乐页时记下它的节拍起点，BGM 从同一和弦位置进，两边用一小节交叉淡化
-  let bgm = null, wanted = null, handoff = null;
+  let bgm = null, wanted = null, handoff = null, sun = null;
   const VOL = { dawn: .22, morning: .30 };
   // 第 9 小节切入，保留四小节铺垫和整个日出段。第 22 小节 Gm 上收画。
   const dawnStart = 8 * BAR, dawnOutro = 21 * BAR;
@@ -82,7 +82,10 @@
   async function setBgm(key) {
     if (key === wanted) return;
     wanted = key;
-    if (!key) {
+    // 战斗短片放到牛来倒下之后，场上已经是「天亮」
+    if (sun && ctx.currentTime >= sun.start - .05) bgm = sun;
+    sun = null;
+    if (!key || key === 'battle') {
       for (const v of activeBeds) fadeOut(v, .8);
       bgm = null;
       return;
@@ -133,6 +136,29 @@
     bgm = v;
   }
   window.deckBgm = setBgm;
+
+  /* ---------- 战斗短片 ----------
+     battle.m4a 由「最后防线」第 5–9、11、12 小节拼成：第 8 小节末拍骤停是牛来冲刺，第 9 小节重拍是撞击（短片 10 秒）。
+     17.5 秒牛来倒下，A7 正好解决到 D，战斗曲只剩余音；同一拍「天亮」从安静的开头进来，在总体展示里慢慢长起来，
+     日出段（第 13 小节）落在总体展示结束前后。 */
+  const sunAt = 17.5;
+  window.deckBattle = async film => {
+    audio().resume();
+    let battle, dawn;
+    try { [battle, dawn] = await Promise.all([load('battle'), load('dawn')]); } catch { return; }
+    if (wanted !== 'battle' || film.paused || ctx.state !== 'running' || film.currentTime > sunAt - .5) return;
+    const at = ctx.currentTime + .05, pos = film.currentTime + .05, turn = at + sunAt - pos;
+    const v = voice(battle, at, pos), g = v.g.gain;
+    Object.assign(v, { key: 'battle', start: at, t0: at - pos });
+    g.setValueAtTime(0, at); g.linearRampToValueAtTime(.42, at + .4);
+    const d = voice(dawn, turn, 0, LOOP_BARS.dawn), e = d.g.gain;
+    d.s.loopStart = 4 * BAR;
+    Object.assign(d, { key: 'dawn', start: turn, t0: turn });
+    e.setValueAtTime(0, turn); e.linearRampToValueAtTime(.44, turn + .3);
+    e.setValueAtTime(.44, turn + 4 * BAR); e.linearRampToValueAtTime(.26, turn + 12 * BAR);
+    for (const x of [v, d]) { activeBeds.add(x); x.s.onended = () => activeBeds.delete(x); }
+    bgm = v; sun = d;
+  };
 
   /* ---------- 封面「接班」倒带：从此刻往回放，越倒越快、越来越闷，归于无声（这时还没有音乐） ---------- */
   const reversedBuf = {};

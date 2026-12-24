@@ -407,14 +407,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .active .proto-title { animation: fadein .6s .1s both; }
 .proto-stage { position: absolute; left: 110px; top: 190px; width: 1216px; height: 684px; border: 3px solid #3a4250; background: #1b1f26; }
 .proto-stage canvas { width: 100%; height: 100%; display: block; }
-.proto-qs { position: absolute; left: 1376px; right: 70px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 26px; }
-.proto-qs li { padding: 22px 26px; border: 3px solid #2d3340; color: #5d6573; background: #1b1f26; transition: all .5s; position: relative; }
-.proto-qs .date { display: block; font-family: "Demo Mono", "Demo Sans", ui-monospace, "SF Mono", Menlo, monospace; font-size: 28px; color: inherit; }
-.proto-qs b { display: block; white-space: nowrap; font-size: 38px; line-height: 1.3; font-weight: 700; }
-.proto-qs li.on { color: #e8eaed; border-color: #f2c94c; background: #2a2716; transform: translateX(-10px); }
-.proto-qs li.on .date { color: #f2c94c; }
-.proto-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.proto-qs li.done::after { content: "✓"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 54px; color: #7bd88f; }
 
 /* ================= 正文 3 · 地图（从草图到成图） ================= */
 .mapsl { padding: 0; background: var(--ink); }
@@ -456,14 +448,7 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 @keyframes markPop { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
 .mapsl-stage .src { position: absolute; left: 0; top: 762px; white-space: nowrap; font-size: 18px; color: var(--dim); opacity: 0; transition: opacity .6s; }
 .mapsl-stage.tiling .src { opacity: 1; }
-.mapsl-qs { position: absolute; left: 1376px; right: 70px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 26px; }
-.mapsl-qs li { padding: 24px 26px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.mapsl-qs b { display: block; font-size: 40px; line-height: 1.3; font-weight: 700; }
-.mapsl-qs span { display: block; font-size: 28px; margin-top: 8px; line-height: 1.45; }
-.mapsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.mapsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.mapsl-qs li.done::after { content: "✓"; position: absolute; right: 22px; top: 26px; font-size: 54px; color: #7bd88f; }
-.mapsl-qs .legend { padding-right: 56px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mapsl-qs .legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mapsl-qs .legend i { display: inline-block; width: 26px; height: 26px; margin-left: 10px; }
 .mapsl-qs .legend i:first-child { margin-left: 0; }
 .lg-road { background: #6b5d4a; } .lg-high { background: #56627a; box-shadow: inset 0 4px 0 #7182a0; } .lg-block { background: #2a2f38; outline: 2px solid #4a5260; } .lg-water { background: #2f5f86; } .lg-raft { background: #8a6a44; }
@@ -524,13 +509,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .cast-count span { font-size: 40px; font-weight: 700; margin-left: 12px; }
 .cast-count.bump b { animation: bump .25s both; }
 @keyframes bump { 0% { transform: scale(1.35); } 100% { transform: none; } }
-.charsl-qs { position: absolute; left: 1376px; right: 70px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 22px; }
-.charsl-qs li { padding: 20px 26px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.charsl-qs b { display: block; font-size: 40px; line-height: 1.3; font-weight: 700; }
-.charsl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 50px; }
-.charsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.charsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.charsl-qs li.done::after { content: "✓"; position: absolute; right: 22px; top: 22px; font-size: 54px; color: #7bd88f; }
 
 /* ================= 正文 5 · 音乐 ================= */
 .musl { padding: 0; background: var(--ink); }
@@ -570,13 +548,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .stagecards .sc.on b { color: var(--text); }
 .stagecards .sc.past b { color: #8a93a3; }
 .mu-p2 .xfade { position: absolute; left: 0; bottom: 0; width: 1216px; height: 440px; }
-.musl-qs { position: absolute; left: 1376px; right: 70px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 22px; }
-.musl-qs li { padding: 20px 26px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.musl-qs b { display: block; font-size: 40px; line-height: 1.3; font-weight: 700; }
-.musl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 50px; }
-.musl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.musl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.musl-qs li.done::after { content: "✓"; position: absolute; right: 22px; top: 22px; font-size: 54px; color: #7bd88f; }
 .musl-logo { position: absolute; left: 1376px; top: 924px; height: 96px; display: flex; align-items: center; gap: 22px; }
 .musl-logo img { width: 96px; height: 96px; }
 .musl-logo span { font-size: 36px; font-weight: 700; color: var(--text); white-space: nowrap; }
@@ -637,13 +608,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .ar-pills { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .ar-pills i { position: absolute; left: 0; top: 0; font-style: normal; font-family: "Demo Mono", "Demo Sans", ui-monospace, "SF Mono", Menlo, monospace; font-size: 26px; font-weight: 700; padding: 4px 12px; background: var(--c); color: var(--ink); white-space: nowrap; }
 .ar-pills .ghost { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 4px solid var(--amber-hi); background: #efb24a55; }
-.archsl-qs { position: absolute; left: 1376px; right: 70px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 22px; }
-.archsl-qs li { padding: 20px 26px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.archsl-qs b { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; padding-right: 40px; }
-.archsl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 50px; }
-.archsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.archsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.archsl-qs li.done::after { content: "✓"; position: absolute; right: 22px; top: 22px; font-size: 54px; color: #7bd88f; }
 .treemap .blk.core .flow b, .treemap .blk.core .flow span { color: #1b1205; }
 
 /* ================= 正文 7 · A* 寻路 ================= */
@@ -667,13 +631,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .al-bars .bar b { font-family: var(--pixel); font-size: 44px; line-height: 1; }
 .al-rule { position: absolute; left: 380px; right: 30px; top: 24px; padding: 22px 24px; background: #2b1f0cf2; border: 3px solid var(--amber); font-size: 36px; font-weight: 800; text-align: center; color: var(--amber-hi); opacity: 0; transform: translateY(20px); transition: opacity .4s, transform .4s; }
 .al-rule.on { opacity: 1; transform: none; }
-.algsl-qs { position: absolute; left: 1384px; right: 60px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 20px; }
-.algsl-qs li { padding: 18px 24px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.algsl-qs b { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; padding-right: 40px; }
-.algsl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 40px; }
-.algsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.algsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.algsl-qs li.done::after { content: "✓"; position: absolute; right: 18px; top: 18px; font-size: 50px; color: #7bd88f; }
 
 /* ================= 正文 8 · 石墩 ================= */
 .stsl { padding: 0; background: var(--ink); }
@@ -687,14 +644,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .st-msg.on { opacity: 1; transform: translate(-50%, 0); }
 .st-msg.bad { animation: stshake .45s; }
 @keyframes stshake { 25% { transform: translate(calc(-50% - 12px), 0); } 75% { transform: translate(calc(-50% + 12px), 0); } }
-.stsl-qs { position: absolute; left: 1330px; right: 60px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 20px; }
-.stsl-qs li { padding: 18px 24px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.stsl-qs b { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; padding-right: 40px; }
-.stsl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 40px; }
-.stsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.stsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.stsl-qs li.done::after { content: "✓"; position: absolute; right: 18px; top: 18px; font-size: 50px; color: #7bd88f; }
-.stsl-qs li.bad { color: var(--text); border-color: var(--led); background: #2a0f0a; transform: translateX(-10px); }
 
 /* ================= 正文 9 · 临时加班框架 ================= */
 .frsl, .sdsl { padding: 0; background: var(--ink); }
@@ -794,13 +743,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .fw-fx .half { position: absolute; width: 84px; height: 84px; }
 .fw-fx .half .stk { zoom: 1.75; }
 .fw-fx .link { position: absolute; height: 6px; background: var(--amber-hi); box-shadow: 0 0 14px var(--amber); transform-origin: 0 50%; }
-.frsl-qs, .sdsl-qs { position: absolute; left: 1376px; right: 60px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 20px; }
-.frsl-qs li, .sdsl-qs li { padding: 18px 24px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.frsl-qs b, .sdsl-qs b { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; padding-right: 40px; }
-.frsl-qs span, .sdsl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 40px; }
-.frsl-qs li.on, .sdsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.frsl-qs li.done, .sdsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.frsl-qs li.done::after, .sdsl-qs li.done::after { content: "✓"; position: absolute; right: 18px; top: 18px; font-size: 50px; color: #7bd88f; }
 
 /* ================= 正文 10 · 种子确定性 ================= */
 .sd-seed { position: absolute; left: 0; top: 130px; width: 340px; height: 200px; background: var(--led-bg); border: 4px solid var(--led); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
@@ -821,7 +763,10 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .sd-streams .nums { display: flex; gap: 8px; justify-content: flex-end; }
 .sd-streams .nums i { font-style: normal; width: 78px; text-align: center; font-family: var(--pixel); font-size: 34px; color: var(--amber-hi); background: #0b1020; padding: 6px 0; }
 .sd-plan { position: absolute; left: 0; right: 0; top: 486px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 18px; }
-.sd-plan .nt { position: relative; height: 226px; background: var(--panel); border: 3px solid var(--line); padding: 10px 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: border-color .3s, box-shadow .3s, background .3s; }
+.sd-note { position: absolute; left: 0; right: 0; top: 750px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 26px; font-size: 44px; font-weight: 700; color: var(--text); opacity: 0; transform: translateY(16px); }
+.sd-note.in { opacity: 1; transform: none; transition: opacity .4s, transform .4s cubic-bezier(.2,.9,.3,1); }
+.sd-note b { font-family: var(--pixel); font-weight: normal; font-size: 60px; line-height: 1; color: var(--led); }
+.sd-plan .nt { position: relative; height: 236px; background: var(--panel); border: 3px solid var(--line); padding: 10px 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: border-color .3s, box-shadow .3s, background .3s; }
 .sd-plan .nt b { font-size: 30px; font-weight: 800; line-height: 1.1; }
 .sd-plan .nt .thumb { width: 100%; height: 86px; flex: none; background: center / cover; border: 2px solid #0008; }
 .sd-plan .nt .sp { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 25px; font-weight: 800; color: var(--led); white-space: nowrap; }
@@ -829,14 +774,8 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .sd-plan .nt .sp.none { color: #4d5563; }
 .sd-plan .nt.flip { animation: ntFlip .45s both; }
 @keyframes ntFlip { from { transform: rotateY(90deg); opacity: 0; } }
-.sd-plan .nt::after { position: absolute; right: 6px; top: 50px; font-size: 44px; line-height: 1; font-weight: 900; text-shadow: 0 0 6px #000, 0 2px 0 #000, 0 0 2px #000; animation: markIn .35s var(--d, 0s) both cubic-bezier(.3,1.6,.5,1); }
 @keyframes markIn { from { transform: scale(2.2); opacity: 0; } }
-.sd-plan .nt.same { border-color: #7bd88f; }
-.sd-plan .nt.same::after { content: "✓"; color: #7bd88f; }
-.sd-plan .nt.diff { border-color: var(--led); background: #2a120c; }
-.sd-plan .nt.diff::after { content: "≠"; color: var(--led); }
 .sd-plan .nt.scan { border-color: var(--amber-hi); box-shadow: 0 0 0 4px var(--amber), 0 0 30px #efb24a99; }
-.sd-plan .nt.bad { animation: shake .45s; }
 .sd-wires circle { fill: var(--amber-hi); filter: drop-shadow(0 0 6px var(--amber)); }
 /* ④ 出怪：随机流退场，右上换成第 5 夜的四叠出怪卡和预算条 */
 .sd-streams, .sd-wires { transition: opacity .4s; }
@@ -873,13 +812,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .tssl-title, .aisl-title, .pdsl-title { position: absolute; left: 110px; top: 70px; margin: 0; font-size: 62px; font-weight: 700; color: var(--text); }
 .active .tssl-title, .active .aisl-title, .active .pdsl-title { animation: fadein .6s .1s both; }
 .ts-main, .ai-main, .pd-main { position: absolute; left: 110px; top: 190px; width: 1216px; height: 830px; }
-.tssl-qs, .aisl-qs, .pdsl-qs { position: absolute; left: 1376px; right: 60px; top: 190px; list-style: none; display: flex; flex-direction: column; gap: 20px; }
-.tssl-qs li, .aisl-qs li, .pdsl-qs li { padding: 18px 24px; border: 3px solid var(--line); color: #5d6573; background: var(--panel); transition: all .5s; position: relative; }
-.tssl-qs b, .aisl-qs b, .pdsl-qs b { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; padding-right: 40px; }
-.tssl-qs span, .aisl-qs span, .pdsl-qs span { display: block; font-size: 28px; margin-top: 6px; line-height: 1.45; padding-right: 40px; }
-.tssl-qs li.on, .aisl-qs li.on, .pdsl-qs li.on { color: var(--text); border-color: var(--amber); background: #2b1f0c; transform: translateX(-10px); }
-.tssl-qs li.done, .aisl-qs li.done, .pdsl-qs li.done { color: #aab2bf; border-color: #4a7a5a; }
-.tssl-qs li.done::after, .aisl-qs li.done::after, .pdsl-qs li.done::after { content: "✓"; position: absolute; right: 18px; top: 18px; font-size: 50px; color: #7bd88f; }
 
 /* 测试 */
 .ts-term { height: 400px; background: #0b1020; border: 3px solid var(--line-hi); display: flex; flex-direction: column; }
@@ -985,7 +917,9 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 @keyframes shotPan { 50% { background-position: 30% 60%; } }
 .c-play .stamp { position: absolute; left: 50%; bottom: 34px; font-size: 48px; font-weight: 900; color: #7bd88f; border: 6px solid #7bd88f; padding: 2px 22px; white-space: nowrap; opacity: 0; transform: translateX(-50%) rotate(-10deg) scale(2.2); transition: all .35s cubic-bezier(.3,1.6,.5,1); }
 .c-play .stamp.on { opacity: 1; transform: translateX(-50%) rotate(-10deg) scale(1); }
-.ai-total { position: absolute; left: 120px; right: 0; top: 120px; display: flex; align-items: baseline; justify-content: center; gap: 22px; opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .5s; }
+.ai-lane.human, .ai-lane.bot { transition: opacity .4s; }
+.aisl.sum .ai-lane.human, .aisl.sum .ai-lane.bot { opacity: 0; }
+.ai-total { position: absolute; left: 120px; right: 0; top: 520px; display: flex; align-items: baseline; justify-content: center; gap: 22px; opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .5s; }
 .ai-total.on { opacity: 1; transform: none; }
 .ai-total b { font-family: var(--pixel); font-size: 170px; line-height: 1; color: #7bd88f; text-shadow: 0 0 30px #7bd88f55; }
 .ai-total span { font-size: 48px; font-weight: 800; color: var(--text); }
@@ -1004,10 +938,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 
 
 .slide.idea, .slide.idea.past, .slide.proto { transform: none; }
-.proto-qs li { opacity: 0; transform: translateX(40px); }
-.proto.live .proto-qs li { opacity: 1; transform: none; }
-.proto.live .proto-qs li.on { transform: translateX(-10px); }
-.proto.live .proto-qs li:nth-child(2) { transition-delay: .08s; } .proto.live .proto-qs li:nth-child(3) { transition-delay: .16s; } .proto.live .proto-qs li:nth-child(4) { transition-delay: .24s; }
 .slide.proto.past, .slide.mapsl { transform: none; }
 .proto .ptitle { left: 110px; }
 /* 地图页：草图做底，标准格叠上去 */
@@ -1138,3 +1068,24 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .pd-more .chip b { font-size: 38px; font-weight: 900; color: var(--amber-hi); }
 .pd-more .chip span { white-space: nowrap; grid-column: 1; font-size: 28px; font-weight: 700; color: var(--dim); }
 .pd-more .chip em { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 28px; font-weight: 900; padding: 8px 14px; border: 3px solid #7bd88f; color: #7bd88f; white-space: nowrap; }
+/* 成品开场：战斗短片铺满整页，结束时连同地图缩进放映屏的第一格 */
+.pd-live { position: absolute; inset: 0; z-index: 10; transform-origin: 0 0; visibility: hidden; }
+.active .pd-live.on { visibility: visible; }
+.pd-live img { position: absolute; left: 0; top: 50%; width: 1920px; translate: 0 -50%; }
+.pd-live video { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.pd-screen .duo.ready > div:first-child i { transition: none; }
+.pd-screen .duo.ready > div:first-child i::after { display: none; }
+.pd-screen .duo.ready > div { background-image: none !important; }
+
+/* 右侧讲解栏：讲到哪条出现哪条。当前一条放大，讲过的缩成一行 */
+ol[class$="-qs"] { position: absolute; left: 1384px; right: 50px; top: 186px; list-style: none; }
+.stsl-qs { left: 1338px !important; }
+ol[class$="-qs"] li { max-height: 0; margin: 0; opacity: 0; overflow: hidden; transform: translateY(26px); color: #7b8494;
+  transition: max-height .5s cubic-bezier(.3,.8,.3,1), margin .5s cubic-bezier(.3,.8,.3,1), opacity .4s, transform .5s cubic-bezier(.2,.9,.3,1), color .4s; }
+ol[class$="-qs"] b { display: block; font-size: 32px; line-height: 1.35; font-weight: 700; transition: font-size .45s cubic-bezier(.3,.8,.3,1); }
+ol[class$="-qs"] span { display: block; font-size: 32px; line-height: 1.5; margin-top: 10px; color: var(--text); }
+ol[class$="-qs"] li.done { max-height: 48px; margin-bottom: 18px; opacity: 1; transform: none; }
+ol[class$="-qs"] li.done:not(:last-child) span { opacity: 0; }
+ol[class$="-qs"] li.on, ol[class$="-qs"] li.bad, ol[class$="-qs"] li.done:last-child { max-height: 320px; margin: 14px 0 0; opacity: 1; transform: none; color: var(--amber-hi); }
+ol[class$="-qs"] li.on b, ol[class$="-qs"] li.bad b, ol[class$="-qs"] li.done:last-child b { font-size: 50px; line-height: 1.35; }
+ol[class$="-qs"] li.bad { color: var(--led); }

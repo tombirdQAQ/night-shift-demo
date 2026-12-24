@@ -122,7 +122,7 @@
     function show(k, hot = true) { cards[k].classList.add('in'); if (hot) Object.values(cards).forEach(c => c.classList.toggle('hot', c === cards[k])); }
     function lines(k, t, gap = .13) { [...cards[k].querySelectorAll('.sk i, .code i')].forEach((e, i) => H.at(t + i * gap, () => e.classList.add('on'))); }
     function goStage(k) {
-      H.stop(); H.step(k); git.innerHTML = ''; total.classList.remove('on'); totalN.textContent = '0';
+      H.stop(); H.step(k); git.innerHTML = ''; slide.classList.remove('sum'); total.classList.remove('on'); totalN.textContent = '0';
       Object.values(cards).forEach(c => {
         c.className = c.className.replace(/ (in|hot|out|playing)/g, '');
         c.querySelectorAll('i, p, li').forEach(e => e.classList.remove('on', 'ok', 'bad', 'fixed', 'cur'));
@@ -200,17 +200,18 @@
           Object.values(cards).forEach(c => { c.classList.remove('hot'); c.classList.add('out'); });
           [...seg, ...dots].forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }));
         });
-        H.at(3.4, () => total.classList.add('on'));
-        const act = days.filter(v => v), W = (1216 - 130) / act.length; let made = 0;
+        H.at(3.3, () => { slide.classList.add('sum'); total.classList.add('on'); });
+        // 每次合并是一道弧，从主线往上叠，最高的一天约 330 像素
+        const act = days.filter(v => v), W = (1216 - 130) / act.length, UP = 414 / (Math.max(...act) - 1); let made = 0;
         act.forEach((v, i) => H.at(3.5 + i * .075, () => {
           const cx = 130 + W * (i + .5);
           const green = greens[v <= 2 ? 0 : v <= 4 ? 1 : v <= 7 ? 2 : 3];
           for (let j = 0; j < v; j++) {
-            const d = 26 + j * 20, hw = 7 + Math.min(j, 8) * 1.8;
-            const p = el('path', { d: `M${cx - hw} ${MY} C${cx - hw} ${MY + d} ${cx + hw} ${MY + d} ${cx + hw} ${MY}`, class: 'arc', stroke: green });
+            const d = 26 + j * UP, hw = 7 + Math.min(j, 8) * 1.8;
+            const p = el('path', { d: `M${cx - hw} ${MY} C${cx - hw} ${MY - d} ${cx + hw} ${MY - d} ${cx + hw} ${MY}`, class: 'arc', stroke: green });
             draw(p, 260, j * 22);
           }
-          const tip = el('circle', { cx, cy: MY + .75 * (26 + (v - 1) * 20), r: 6, fill: green });
+          const tip = el('circle', { cx, cy: MY - .75 * (26 + (v - 1) * UP), r: 6, fill: green });
           tip.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 260 + v * 22 });
           made += v; totalN.textContent = made;
         }));
@@ -364,6 +365,46 @@
       if (prev) H.at(.7, () => prev.remove());
       return sc;
     }
+    // 战斗短片：用游戏里的角色、地图和招式编排的一场夜战，只留地图，一镜到底，夜雨、光影和镜头是后期加的。
+    // 关键画面对着配乐拍点（见 music.js 的 deckBattle）：10 秒撞击，17.5 秒守住、天亮，22.4 秒停在完整的二餐地图。
+    const live = slide.querySelector('.pd-live'), film = live.querySelector('video');
+    let shownStep = -1, watching;
+    // 整段读进内存再播：静态资源不支持分段请求，边下边播时跳回开头可能断流
+    const src = 'video/battle.mp4';
+    fetch(src).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { film.src = URL.createObjectURL(b); }, () => { film.src = src; });
+    function stopLive() {
+      cancelAnimationFrame(watching);
+      film.pause(); [live, film].forEach(e => e.getAnimations().forEach(a => a.cancel())); live.classList.remove('on');
+    }
+    async function playFilm() {
+      try { await film.play(); }
+      catch { film.muted = true; await film.play().catch(() => {}); }
+      if (shownStep === 0) window.deckBattle?.(film);
+    }
+    function playLive() {
+      live.classList.add('on'); film.currentTime = 0; film.volume = .55; film.muted = false;
+      // 从上一页进来时，胶片停稳、镜头开始推近才开播
+      H.at(wiping ? .4 : .1, playFilm);
+      const watch = () => {
+        if (film.currentTime >= 22.4 || film.error) return window.goStep(1);
+        watching = requestAnimationFrame(watch);
+      };
+      watching = requestAnimationFrame(watch);
+    }
+    // 地图不切走：短片连同地图缩进放映屏左格，干员淡去，右格展开思源湖，计数牌依次入场
+    function landLive() {
+      const cell = box(cur.querySelector('.duo > div')), M = 1920 * 1152 / 1664, k = cell.h / M;
+      const x = cell.x + 110 + cell.w / 2 - 960 * k, y = cell.y + 170 + cell.h / 2 - 540 * k;
+      const side = (1920 - cell.w / k) / 2, over = (1080 - M) / 2, ease = 'cubic-bezier(.65,0,.2,1)';
+      live.classList.add('on');
+      live.animate([{ transform: 'none', clipPath: 'inset(0px 0px)' },
+        { transform: `translate(${x}px,${y}px) scale(${k})`, clipPath: `inset(${over}px ${side}px)` }],
+        { duration: 1500, easing: ease, fill: 'forwards' }).onfinish = () => live.classList.remove('on');
+      film.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 500, fill: 'forwards' });
+      slide.querySelector('.pdsl-title').animate([{ opacity: 0, transform: 'translateY(-24px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 1000, easing: 'ease-out', fill: 'backwards' });
+      tiles.forEach((t, j) => t.animate([{ opacity: 0, transform: 'translateX(120px)' }, {}], { duration: 520, delay: 900 + j * 60, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
+    }
+    slide.addEventListener('leave', () => { stopLive(); shownStep = -1; });
     function setTilesDone(upto) {
       tiles.forEach((t, i) => {
         if (i <= upto) { t.className = 't on'; t.querySelector('b').textContent = NUMS[i][0]; }
@@ -374,17 +415,29 @@
       H.stop(); scenes.innerHTML = ''; cur = null; stage.querySelectorAll('.pd-fly').forEach(e => e.remove());
       screen.getAnimations().forEach(a => a.cancel()); tilesBox.getAnimations().forEach(a => a.cancel());
       screen.style.opacity = ''; screen.style.transform = ''; screen.style.transformOrigin = ''; tilesBox.style.opacity = '';
+      const from = shownStep; shownStep = k;
+      stopLive(); window.deckBgm?.(k ? 'dawn' : 'battle');
       more.classList.remove('on'); screen.classList.remove('gather'); minis.innerHTML = ''; links.innerHTML = ''; chip.classList.remove('on');
 
       if (k === 0) {
         setTilesDone(-1);
-        H.at(.15, () => scene(`<div class="duo"><div style="background-image:url(img/dining-hall-sketch.jpg)"><i style="background-image:url(img/dining-hall.webp)"></i></div><div style="background-image:url(img/siyuan-lake-sketch.jpg)"><i style="background-image:url(img/siyuan-lake.webp);transition-delay:.25s"></i></div></div>`));
-        H.at(1.75, () => { count(0); flyShot(SHOTS[0], 0); flyShot(SHOTS[1], 0, .13); });
-        H.at(3.0, () => lineup(OPS, 'dining-hall', 'fight'));
-        H.at(4.9, () => collect('.actor', 1));
-        H.at(5.9, () => lineup(FOES, 'siyuan-lake', 'walk'));
-        H.at(8.0, () => collect('.actor', 2));
-        H.at(9.0, () => scene(`
+        playLive();
+        return;
+      }
+
+      if (k === 1) {
+        setTilesDone(-1);
+        // 从战斗短片进来时，左格直接是同一张二餐地图
+        const lead = from === 0 ? .55 : 0, at = (s, fn) => H.at(s + lead, fn);
+        const duo = ready => scene(`<div class="duo${ready}"><div style="background-image:url(img/dining-hall-sketch.jpg)"><i style="background-image:url(img/dining-hall.webp)"></i></div><div style="background-image:url(img/siyuan-lake-sketch.jpg)"><i style="background-image:url(img/siyuan-lake.webp);transition-delay:${ready ? .85 : .25}s"></i></div></div>`);
+        if (from === 0) { const sc = duo(' ready'); sc.style.transition = 'none'; landLive(); }
+        else at(.15, () => duo(''));
+        at(1.75, () => { count(0); flyShot(SHOTS[0], 0); flyShot(SHOTS[1], 0, .13); });
+        at(3.0, () => lineup(OPS, 'dining-hall', 'fight'));
+        at(4.9, () => collect('.actor', 1));
+        at(5.9, () => lineup(FOES, 'siyuan-lake', 'walk'));
+        at(8.0, () => collect('.actor', 2));
+        at(9.0, () => scene(`
           <div class="mail-popup">
             <img src="img/mail-card@2x.png" alt="校园邮件：图书馆超期免罚券领取确认">
             <i class="sender"></i><i class="shown"></i><i class="actual"></i>
@@ -393,17 +446,17 @@
             <div>显示域名<strong>lib.hjtu.edu.cn</strong></div>
             <div>实际域名<strong>hjtu-lib-claim.top</strong></div>
           </div>`, { bg: 'img/mail-field@2x.png' }));
-        H.at(11.2, () => count(3));
-        H.at(13.4, () => scene(`<div class="stk-grid">${Array.from({ length: 58 }, (_, j) => `<span><i class="stk" style="background-position:-${j % 10 * 48}px -${Math.floor(j / 10) * 48}px;animation-delay:${j * 13}ms"></i></span>`).join('')}</div>`, { dark: true }));
-        H.at(15.1, packStickers);
-        H.at(16.1, () => scene(`<div class="ach">${awards.map((n, j) =>
+        at(11.2, () => count(3));
+        at(13.4, () => scene(`<div class="stk-grid">${Array.from({ length: 58 }, (_, j) => `<span><i class="stk" style="background-position:-${j % 10 * 48}px -${Math.floor(j / 10) * 48}px;animation-delay:${j * 13}ms"></i></span>`).join('')}</div>`, { dark: true }));
+        at(15.1, packStickers);
+        at(16.1, () => scene(`<div class="ach">${awards.map((n, j) =>
           `<i class="award-icon" style="background-position:-${n % 10 * 96}px -${Math.floor(n / 10) * 96}px;animation-delay:${j * 18}ms"></i>`).join('')}</div>`,
           { dark: true }));
-        H.at(17.8, () => collect('.award-icon', 5));
-        H.at(18.7, spectrum);
-        H.at(19.7, () => count(6));
-        H.at(20.9, () => cur?.classList.add('coda'));
-        H.at(21.4, () => scene(`
+        at(17.8, () => collect('.award-icon', 5));
+        at(18.7, spectrum);
+        at(19.7, () => count(6));
+        at(20.9, () => cur?.classList.add('coda'));
+        at(21.4, () => scene(`
           <div class="devices">
             <div class="desktop"><i></i>桌面端</div>
             <div class="tablet"><i></i>平板</div>
@@ -415,16 +468,16 @@
             <span><i></i>触屏</span>
           </div>
           <small class="platform-note">暂不支持 HarmonyOS<sup>®</sup> NEXT</small>`, { dark: true }));
-        H.at(22.5, () => count(7));
-        H.at(24.6, () => {
+        at(22.5, () => count(7));
+        at(24.6, () => {
           scene('<div class="logo"><div class="title-logo dawn"></div></div><div class="both">完整剧情 + 临时加班</div>', { bg: 'img/title-dawn.png', kb: true });
           tiles.forEach(t => t.classList.remove('hot'));
         });
-        tiles.forEach((t, j) => H.at(25.2 + j * .09, () => { t.classList.add('hot'); H.at(25.7 + j * .09, () => t.classList.remove('hot')); }));
+        tiles.forEach((t, j) => at(25.2 + j * .09, () => { t.classList.add('hot'); H.at(25.7 + j * .09, () => t.classList.remove('hot')); }));
         return;
       }
 
-      if (k === 1) {
+      if (k === 2) {
         setTilesDone(7);
         scene('<div class="logo"><div class="title-logo dawn"></div></div><div class="both">完整剧情 + 临时加班</div>', { bg: 'img/title-dawn.png', kb: true });
         H.at(.15, () => {
