@@ -1,11 +1,12 @@
 'use strict';
 /* 正文 9 · 临时加班框架 / 正文 10 · 种子确定性。
-   random 与 makePlan 逐字取自 server/src/free-plan.js（客户端与存档服务共用），各随机流的种子公式取自 src/free/run.js；
-   演示用普通值班包、期末周（difficulty 2），编号 1708 与 1780 的七夜排程由下面的同一段代码现场算出。 */
+   random 与 makePlan 取自 server/src/free-plan.js 的出怪 v2 分支（客户端与存档服务共用），各随机流的种子公式取自 src/free/run.js；
+   演示用普通值班包、期末周（difficulty 2），编号 114 与 514 的七夜排程由下面的同一段代码现场算出。 */
 (() => {
   const maps = ['dining-hall', 'siyuan-lake'];
   const specialNights = [3, 5, 7], finalsNights = [2, 3, 5, 7];
-  const categories = { maintenance: 'team', drill: 'enemy', flu: 'team', rush: 'enemy', fitness: 'enemy', winter: 'enemy', morning: 'team', rotation: 'team', budget: 'economy', sprint: 'enemy', inspection: 'team', canteen: 'economy' };
+  const categories = { rush: 'enemy', winter: 'enemy', breakers: 'enemy', rotation: 'team', inspection: 'team', clinic: 'team', blackout: 'team', budget: 'economy', canteen: 'economy', roadwork: 'map', swap: 'map' };
+  const early = new Set(['rush', 'inspection', 'breakers', 'blackout', 'swap']);
   function random(seed) {
     let a = seed >>> 0;
     return () => {
@@ -28,8 +29,9 @@
       const pool = Object.keys(categories).filter(id => {
         const category = categories[id];
         if (used.has(id) || category === previous) return false;
-        if (night === 2 && (category === 'economy' || id === 'rush' || id === 'inspection')) return false;
+        if (night === 2 && (category === 'economy' || early.has(id))) return false;
         if (id === 'inspection' && pack === 'elite') return false;
+        if (id === 'blackout' && pack === 'dove') return false;
         return id !== 'rotation' || !['dove', 'alumni'].includes(pack);
       });
       const id = pool[Math.floor(roll() * pool.length)];
@@ -37,12 +39,15 @@
     }
     return plan;
   }
-  const SP_NAME = { maintenance: '停电检修', drill: '正步方阵', flu: '流感季', rush: '赶校车', fitness: '没抢到课', winter: '加厚羽绒服', morning: '集体早八', rotation: '一人一岗', budget: '经费紧张', sprint: '咖啡续命', inspection: '查寝', canteen: '食堂涨价' };
-  const SP_ICON = { maintenance: 8, drill: 9, flu: 10, rush: 11, fitness: 12, winter: 13, morning: 14, rotation: 15, budget: 16, sprint: 17, inspection: 18, canteen: 19 };
+  const SP_NAME = { rush: '赶校车', winter: '加厚羽绒服', breakers: '拆迁队', rotation: '一人一岗', inspection: '查寝', clinic: '校医院排队', blackout: '阳台限电', budget: '经费紧张', canteen: '食堂涨价', roadwork: '道路施工', swap: '临时调课', current: '顺水推舟', raftClosed: '浮板检修' };
+  const SP_ICON = { rush: 11, winter: 13, breakers: 29, rotation: 15, inspection: 18, clinic: 30, blackout: 31, budget: 16, canteen: 19, roadwork: 32, swap: 33, current: 34, raftClosed: 35 };
+  // 思源湖上有两种风波换成湖面版本，见 src/free/tuning.js 的 lakeSpecials
+  const LAKE = { breakers: 'current', roadwork: 'raftClosed' };
+  const spKey = p => p.map === 'siyuan-lake' && LAKE[p.special] || p.special;
   const MAP_IMG = { 'dining-hall': 'img/dining-hall.webp', 'siyuan-lake': 'img/siyuan-lake.webp' };
   const icon = (i, cls = 'ico') => `<i class="${cls}" style="background-position:-${i % 10 * 48}px -${Math.floor(i / 10) * 48}px"></i>`;
   const nightCard = (p, n) => `<b>第 ${n} 夜</b><div class="thumb" style="background-image:url(${MAP_IMG[p.map]})"></div>` +
-    (p.special ? `<div class="sp">${icon(SP_ICON[p.special])}${SP_NAME[p.special]}</div>` : `<div class="sp none">无风波</div>`);
+    (p.special ? `<div class="sp">${icon(SP_ICON[spKey(p)])}${SP_NAME[spKey(p)]}</div>` : `<div class="sp none">无风波</div>`);
   const helpers = (slide) => {
     const qs = [...slide.querySelectorAll('ol li')]; let timers = [], intervals = [];
     return {
@@ -64,7 +69,7 @@
     const board = $('.fw-board'), aura = board.querySelector('.aura'), foes = board.querySelector('.foes'), unitsBox = board.querySelector('.units');
     const fx = $('.fw-fx');
     board.querySelector('.grid').innerHTML = Array.from({ length: 32 }, (_, i) => `<i class="${i >= 16 && i < 24 ? 'road' : ''}"></i>`).join('');
-    const PLAN = makePlan(1708, 'normal', 2), NEXT = makePlan(1780, 'normal', 2);
+    const PLAN = makePlan(114, 'normal', 2), NEXT = makePlan(514, 'normal', 2);
     // 交我贴：[stickers.png 格号, 名字, 档次, 标价（鹿币）]，名字与标价取自 src/free/text.js、docs/free-mode.md
     const STK = {
       loner: [14, '孤勇者', '', 6], teamBuilding: [15, '出门团建', '', 6], practice: [47, '练习两年半', '', 6], fans: [48, '小黑子', '', 6],
@@ -205,7 +210,7 @@
         if (withPlan) {
           el.querySelector('.thumb').style.backgroundImage = `url(${MAP_IMG[PLAN[i].map]})`;
           if (PLAN[i].special) {
-            el.querySelector('.sp').innerHTML = `${icon(SP_ICON[PLAN[i].special])}<span>${SP_NAME[PLAN[i].special]}</span>`;
+            el.querySelector('.sp').innerHTML = `${icon(SP_ICON[spKey(PLAN[i])])}<span>${SP_NAME[spKey(PLAN[i])]}</span>`;
           }
         }
       });
@@ -248,7 +253,7 @@
           H.at(0.15 + (8 + i * 2) * .06, () => { th.style.backgroundImage = `url(${MAP_IMG[PLAN[i].map]})`; el.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 250 }); });
         });
         PLAN.forEach((p, i) => p.special && H.at(1.6 + [1, 2, 4, 6].indexOf(i) * .26, () => {
-          nts[i].querySelector('.sp').innerHTML = `${icon(SP_ICON[p.special])}<span>${SP_NAME[p.special]}</span><i class="ring"></i><i class="ring" style="animation-delay:.2s"></i>`;
+          nts[i].querySelector('.sp').innerHTML = `${icon(SP_ICON[spKey(p)])}<span>${SP_NAME[spKey(p)]}</span><i class="ring"></i><i class="ring" style="animation-delay:.2s"></i>`;
         }));
         return;
       }
@@ -331,7 +336,7 @@
             el.animate([{ transform: 'none' }, { transform: 'rotateY(90deg)', offset: .5 }, { transform: 'none' }], { duration: 500, delay: i * 70 });
             H.at(11.25 + i * .07, () => {
               const p = NEXT[i]; el.querySelector('.thumb').style.backgroundImage = `url(${MAP_IMG[p.map]})`;
-              el.querySelector('.sp').innerHTML = p.special ? `${icon(SP_ICON[p.special])}<span>${SP_NAME[p.special]}</span>` : '';
+              el.querySelector('.sp').innerHTML = p.special ? `${icon(SP_ICON[spKey(p)])}<span>${SP_NAME[spKey(p)]}</span>` : '';
             });
           });
         });
@@ -348,31 +353,31 @@
     const seedBox = slide.querySelector('.sd-seed'), seedEl = seedBox.querySelector('.seed');
     const wires = slide.querySelector('.sd-wires'), streamsBox = slide.querySelector('.sd-streams'), planBox = slide.querySelector('.sd-plan');
     const main = slide.querySelector('.sd-main'), wave = slide.querySelector('.sd-wave'), slotsBox = wave.querySelector('.wv-slots');
-    const numEl = wave.querySelector('.wv-num'), curEl = numEl.querySelector('.cur'), fill = wave.querySelector('.wv-bar .fill'), bar = wave.querySelector('.wv-bar'), backEl = wave.querySelector('.wv-back');
-    // 编号 1780 第 5 夜（二餐，预算 66）的真实搜索：每叠按编号洗好的顺序，取自 src/free/wave-tables.js 与 encounter.js 的回溯
+    const numEl = wave.querySelector('.wv-num'), curEl = numEl.querySelector('.cur'), fill = wave.querySelector('.wv-bar .fill'), bar = wave.querySelector('.wv-bar');
+    // 编号 514 第 5 夜（二餐，预算 66）的真实结果，取自 src/free/wave-tables.js 与 encounter.js（出怪 v2）。
+    // 每叠翻开按编号洗好的第一张；同叠其余的卡费用相同，入口、路线或部分敌人不同，只画牌背（最多画 4 张）
     const BUDGET = 66;
     const WAVE = [
-      ['正面起势', [[16, [['scholar', 2], ['scammer', 1], ['elder', 1]]], [15, [['elder', 1], ['scholar', 1], ['deadline', 3]]]]],
-      ['重远程合', [[17, [['treant', 1], ['scammer', 1], ['scholar', 2]]], [17, [['treant', 1], ['elder', 1], ['deadline', 2]]], [17, [['elder', 1], ['treant', 1], ['scammer', 1]]]]],
-      ['上路侧击', [[17, [['treant', 1], ['scholar', 2], ['deadline', 2]]], [16, [['elder', 1], ['scammer', 1], ['deadline', 3]]]]],
-      ['决胜加压', [[17, [['treant', 1], ['scammer', 1], ['elder', 1]]], [17, [['elder', 1], ['treant', 1], ['deadline', 2]]]]],
+      ['正面起势', 3, 14, [['elder', 1], ['deadline', 4]]],
+      ['重远程合', 4, 13, [['elder', 1], ['treant', 1]]],
+      ['上路侧击', 4, 15, [['elder', 1], ['scholar', 3]]],
+      ['决胜加压', 4, 24, [['elder', 1], ['treant', 2], ['deadline', 2]]],
     ];
     let stacks = [], spent = 0;
     function buildWave() {
-      slotsBox.innerHTML = WAVE.map(([name, cards]) => `<div class="wv-slot"><b>${name}</b><div class="stack">${cards.map(([cost], k) =>
-        `<div class="wv-card" style="--k:${k}"><div class="front"><div class="foes"></div><b class="cost">${cost}</b></div><div class="back">?</div></div>`).join('')}</div></div>`).join('');
+      slotsBox.innerHTML = WAVE.map(([name, size, cost]) => `<div class="wv-slot"><b>${name}</b><div class="stack">${Array.from({ length: size }, (_, k) =>
+        `<div class="wv-card" style="--k:${k}"><div class="front"><div class="foes"></div><b class="cost">${k ? '' : cost}</b></div><div class="back">?</div></div>`).join('')}</div></div>`).join('');
       stacks = [...slotsBox.querySelectorAll('.stack')].map((st, i) => [...st.children].map((card, k) => {
         const foes = card.querySelector('.foes');
-        WAVE[i][1][k][1].forEach(([u, n]) => { const row = document.createElement('span'); row.append(makeSpr(u)); row.insertAdjacentHTML('beforeend', `<em>×${n}</em>`); foes.append(row); });
+        if (!k) WAVE[i][3].forEach(([u, n]) => { const row = document.createElement('span'); row.append(makeSpr(u)); row.insertAdjacentHTML('beforeend', `<em>×${n}</em>`); foes.append(row); });
         return card;
       }));
       spent = 0; curEl.textContent = '0'; fill.style.width = '0%'; numEl.className = 'wv-num'; bar.className = 'wv-bar';
     }
-    const setSpent = (v, over) => {
+    const setSpent = v => {
       spent = v; curEl.textContent = v; fill.style.width = Math.min(100, v / BUDGET * 100) + '%';
-      numEl.className = 'wv-num' + (over ? ' over' : v >= BUDGET * .9 ? ' ok' : '');
-      bar.className = 'wv-bar' + (over ? ' over' : v >= BUDGET * .9 ? ' ok' : '');
-      if (over) { numEl.animate([{ transform: 'none' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 400 }); }
+      numEl.className = 'wv-num' + (v >= BUDGET * .9 ? ' ok' : '');
+      bar.className = 'wv-bar' + (v >= BUDGET * .9 ? ' ok' : '');
     };
     // 翻牌：转到侧面时换面
     // 换面按计时器走、只认最后一次的目标朝向，后台标签页节流时也不会翻错
@@ -384,14 +389,9 @@
         card.animate([{ transform: 'translateY(var(--y)) rotateY(-90deg)' }, { transform: 'translateY(var(--y)) rotateY(0)' }], { duration: 160, easing: 'ease-out' });
       });
     }
-    function take(i, k, t) {
-      H.at(t, () => { const c = stacks[i][k]; c.classList.add('top'); flip(c, true); });
-      H.at(t + .32, () => setSpent(spent + WAVE[i][1][k][0]));
-    }
-    function reject(i, k, t) {
-      H.at(t, () => { const c = stacks[i][k]; c.classList.add('top'); flip(c, true); });
-      H.at(t + .32, () => { setSpent(spent + WAVE[i][1][k][0], true); stacks[i][k].classList.add('bad'); });
-      H.at(t + .95, () => { const c = stacks[i][k]; c.classList.remove('bad', 'top'); flip(c, false); setSpent(spent - WAVE[i][1][k][0]); });
+    function take(i, t) {
+      H.at(t, () => { const c = stacks[i][0]; c.classList.add('top'); flip(c, true); });
+      H.at(t + .32, () => setSpent(spent + WAVE[i][2]));
     }
     function shuffle() {
       stacks.flat().forEach((c, n) => c.animate([{ transform: 'translateY(var(--y))' }, { transform: `translate(${n % 2 ? 46 : -46}px, calc(var(--y) - 30px)) rotate(${n % 2 ? 8 : -8}deg)` }, { transform: 'translateY(var(--y))' }],
@@ -436,7 +436,7 @@
       });
     }
     function typeSeed(t, text) {
-      [...text].forEach((_, i) => H.at(t + i * .16, () => { seedEl.textContent = text.slice(0, i + 1).padEnd(4, '-'); }));
+      [...text].forEach((_, i) => H.at(t + i * .16, () => { seedEl.textContent = text.slice(0, i + 1).padEnd(3, '-'); }));
       H.at(t + text.length * .16, () => { seedBox.classList.remove('flash'); void seedBox.offsetWidth; seedBox.classList.add('flash'); if (paths[0].classList.contains('on')) pulse(); });
     }
     function showPlan(seed, compare) {
@@ -449,51 +449,44 @@
     }
     function goStage(k) {
       H.stop(); H.step(k);
-      seedEl.textContent = '----'; planBox.innerHTML = ''; main.classList.remove('wave'); backEl.classList.remove('on'); buildWave();
+      seedEl.textContent = '---'; planBox.innerHTML = ''; main.classList.remove('wave'); buildWave();
       rows.forEach(r => { r.classList.remove('in', 'hot'); r.querySelectorAll('i').forEach(i => i.textContent = '.--'); });
       paths.forEach(p => p.classList.remove('on', 'hot'));
 
       if (k === 0) {
-        typeSeed(.2, '1708');
+        typeSeed(.2, '114');
         return;
       }
       if (k === 1) {
-        seedEl.textContent = '1708';
+        seedEl.textContent = '114';
         paths.forEach(p => p.classList.add('on'));
         rows.forEach((r, i) => H.at(.15 + i * .22, () => r.classList.add('in')));
         H.at(.6, () => pulse());
-        H.at(1.05, () => roll(1708, 55));
-        H.at(2.15, () => { rows[0].classList.add('hot'); paths[0].classList.add('hot'); showPlan(1708); });
+        H.at(1.05, () => roll(114, 55));
+        H.at(2.15, () => { rows[0].classList.add('hot'); paths[0].classList.add('hot'); showPlan(114); });
         return;
       }
       if (k === 2) {
-        seedEl.textContent = '1708';
-        setStreamsInstant(1708);
-        const A = makePlan(1708, 'normal', 2);
+        seedEl.textContent = '114';
+        setStreamsInstant(114);
+        const A = makePlan(114, 'normal', 2);
         planBox.innerHTML = A.map((p, i) => `<div class="nt">${nightCard(p, i + 1)}</div>`).join('');
-        typeSeed(.2, '1708');
-        H.at(.95, () => { roll(1708, 38); showPlan(1708, A); });
-        typeSeed(2.7, '1780');
-        H.at(3.45, () => { roll(1780, 38); showPlan(1780, A); });
+        typeSeed(.2, '114');
+        H.at(.95, () => { roll(114, 38); showPlan(114, A); });
+        typeSeed(2.7, '514');
+        H.at(3.45, () => { roll(514, 38); showPlan(514, A); });
         return;
       }
       if (k === 3) {
-        seedEl.textContent = '1780';
-        setStreamsInstant(1780);
-        const plan = makePlan(1780, 'normal', 2);
+        seedEl.textContent = '514';
+        setStreamsInstant(514);
+        const plan = makePlan(514, 'normal', 2);
         planBox.innerHTML = plan.map((p, i) => `<div class="nt ${i !== 4 ? 'dim' : 'scan'}">${nightCard(p, i + 1)}</div>`).join('');
         main.classList.add('wave');
         H.at(.55, shuffle);
-        take(0, 0, 1.3); take(1, 0, 2.0); take(2, 0, 2.7);
-        reject(3, 0, 3.5); reject(3, 1, 4.6);
-        H.at(5.7, () => {
-          backEl.classList.remove('on'); void backEl.offsetWidth; backEl.classList.add('on');
-          const c = stacks[2][0]; c.classList.remove('top'); flip(c, false); setSpent(spent - WAVE[2][1][0][0]);
-        });
-        take(2, 1, 6.4);
-        take(3, 0, 7.2);
-        H.at(7.9, () => { const c = planBox.children[4]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); c.classList.add('same'); });
-        H.at(8.2, () => H.step(4));
+        take(0, 1.4); take(1, 2.6); take(2, 3.8); take(3, 5);
+        H.at(5.9, () => { const c = planBox.children[4]; c.classList.remove('scan'); c.style.setProperty('--d', '0ms'); c.classList.add('same'); });
+        H.at(6.2, () => H.step(4));
       }
     }
     slide.addEventListener('step', e => goStage(e.detail));

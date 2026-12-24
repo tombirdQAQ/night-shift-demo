@@ -701,7 +701,7 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .frsl-title, .sdsl-title { position: absolute; left: 110px; top: 70px; margin: 0; font-size: 62px; font-weight: 700; color: var(--text); }
 .active .frsl-title, .active .sdsl-title { animation: fadein .6s .1s both; }
 .fr-main, .sd-main { position: absolute; left: 110px; top: 190px; width: 1216px; height: 830px; }
-.ico { display: inline-block; width: 48px; height: 48px; background: url(img/free-icons.png) 0 0 / 480px 144px; image-rendering: pixelated; }
+.ico { display: inline-block; width: 48px; height: 48px; background: url(img/free-icons.png) 0 0 / 480px 192px; image-rendering: pixelated; }
 .stk { display: inline-block; width: 48px; height: 48px; background: url(img/stickers.png) 0 0 / 480px 288px; image-rendering: pixelated; }
 /* 一层层叠出来：夜卡轨道 → 耐久 / 利息 / 无诈骗日 → 摊位 · 值班台 · 小棋盘 */
 .fw-track { position: absolute; left: 0; top: 0; width: 1216px; height: 240px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 18px; }
@@ -848,11 +848,10 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .wv-hd > b { font-size: 38px; font-weight: 800; }
 .wv-num { font-family: var(--pixel); font-size: 52px; line-height: 1; color: var(--amber-hi); display: flex; gap: 10px; align-items: baseline; }
 .wv-num i, .wv-num em { font-style: normal; color: var(--dim); }
-.wv-num.over b { color: var(--led); } .wv-num.ok b { color: #7bd88f; }
+.wv-num.ok b { color: #7bd88f; }
 .wv-bar { position: relative; height: 34px; margin-top: 10px; background: #0b1020; border: 3px solid var(--line-hi); }
 .wv-bar .band { position: absolute; left: 90%; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #7bd88f33 0 8px, #0000 8px 16px); border-left: 3px dashed #7bd88f; }
 .wv-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--amber); transition: width .35s cubic-bezier(.3,1.3,.5,1), background .2s; }
-.wv-bar.over { border-color: var(--led); box-shadow: 0 0 22px #ff6b3d88; } .wv-bar.over .fill { background: var(--led); }
 .wv-bar.ok { border-color: #7bd88f; box-shadow: 0 0 22px #7bd88f66; } .wv-bar.ok .fill { background: #7bd88f; }
 .wv-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
 .wv-slot > b { display: block; text-align: center; font-size: 30px; font-weight: 800; color: var(--dim); }
@@ -868,10 +867,6 @@ button.on, button.playing, button.primary { background: var(--amber); color: var
 .wv-card .foes .spr { --z: .85; }
 .wv-card .foes em { font-style: normal; font-family: var(--pixel); font-size: 34px; color: var(--paper-ink); }
 .wv-card .cost { align-self: flex-end; font-family: var(--pixel); font-size: 44px; line-height: 1; color: var(--stamp); }
-.wv-card.bad .front { border-color: var(--led); background: #f3c9b8; animation: shake .45s; }
-.wv-back { position: absolute; left: 455px; top: 170px; font-size: 150px; font-weight: 900; color: var(--amber-hi); text-shadow: 0 6px 0 #000, 0 0 24px var(--amber); opacity: 0; }
-.wv-back.on { animation: wvBack 1s ease-out; }
-@keyframes wvBack { 0% { opacity: 0; transform: scale(.4) rotate(40deg); } 30% { opacity: 1; transform: scale(1.1) rotate(-10deg); } 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* ================= 正文 11–13 共用 ================= */
 .tssl, .aisl, .pdsl { padding: 0; background: var(--ink); }
