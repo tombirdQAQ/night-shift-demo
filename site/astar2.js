@@ -89,12 +89,12 @@
         g.strokeStyle = chosen && F.picked ? '#efb24a' : '#55688a'; g.lineWidth = 4; g.strokeRect(x, y, w, hh);
         g.beginPath(); g.moveTo(x, y + hh / 2); g.lineTo(cx(c.t) + CELL / 2, cy(c.t)); g.stroke();
         g.textAlign = 'left'; g.textBaseline = 'middle';
-        g.font = '800 34px "PingFang SC","Microsoft YaHei",sans-serif'; g.fillStyle = chosen ? '#ffd58a' : '#e8ebf2';
+        g.font = '800 34px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif'; g.fillStyle = chosen ? '#ffd58a' : '#e8ebf2';
         g.fillText(c.dir, x + 22, y + 36);
-        g.font = '700 30px "PingFang SC","Microsoft YaHei",sans-serif'; g.fillStyle = '#e8ebf2';
+        g.font = '700 30px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif'; g.fillStyle = '#e8ebf2';
         const hv = hOf(c.t), f = 3 + hv;
         g.fillText(`已走 3 + 直线 ${hv.toFixed(1)} = ${f.toFixed(1)}`, x + 22, y + 84);
-        if (chosen && F.picked) { g.font = '800 54px "PingFang SC",sans-serif'; g.fillStyle = '#7bd88f'; g.fillText('✓', x + w - 60, y + 40); }
+        if (chosen && F.picked) { g.font = '800 54px "Demo Sans","Demo Mono","PingFang SC",sans-serif'; g.fillStyle = '#7bd88f'; g.fillText('✓', x + w - 60, y + 40); }
       }
       g.globalAlpha = 1;
     });
@@ -110,11 +110,11 @@
     }
   }
   function label(text, x, y, color) {
-    g.font = '800 34px "PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '800 34px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.lineWidth = 8; g.strokeStyle = '#0e131e'; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y);
   }
   function tag(t, text, color) {
-    g.font = '800 30px "PingFang SC","Microsoft YaHei",sans-serif'; const w = g.measureText(text).width + 24;
+    g.font = '800 30px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif'; const w = g.measureText(text).width + 24;
     let x = cx(t) - w / 2, y = cy(t) - CELL * .5 - 44; x = Math.max(6, Math.min(1224 - w - 6, x)); if (y < 6) y = cy(t) + CELL * .5 + 6;
     g.fillStyle = color; g.fillRect(x, y, w, 42); g.fillStyle = '#0e131e'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x + 12, y + 22);
     g.strokeStyle = color; g.lineWidth = 5; g.strokeRect(t % C * CELL + 2, Math.floor(t / C) * CELL + 2, CELL - 4, CELL - 4);
@@ -141,10 +141,10 @@
     let ox = x;
     for (const [len, col, txt] of segs) {
       if (len <= 0) continue; g.fillStyle = col; g.fillRect(ox, y, len * U, 44);
-      if (txt && len * U > 70) { g.fillStyle = '#0e131e'; g.font = '800 24px "PingFang SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, ox + len * U / 2, y + 23); }
+      if (txt && len * U > 70) { g.fillStyle = '#0e131e'; g.font = '800 24px "Demo Sans","Demo Mono","PingFang SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, ox + len * U / 2, y + 23); }
       ox += len * U;
     }
-    if (label) { g.fillStyle = '#e8ebf2'; g.font = '800 34px "PingFang SC",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, ox + 14, y + 23); }
+    if (label) { g.fillStyle = '#e8ebf2'; g.font = '800 34px "Demo Sans","Demo Mono","PingFang SC",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, ox + 14, y + 23); }
   }
   function arrowIcon(x, y, dir, col) {
     g.save(); g.translate(x, y); if (dir === 'right') g.rotate(Math.PI / 2);
@@ -187,7 +187,7 @@
           g.globalAlpha = pk * (picked && !win ? .35 : 1);
           arrowIcon(PX + 40, y + 22, dir, win && picked ? '#ffd58a' : '#e8ebf2');
           bar(PX + 80, y, [[3 * cl(grow * 2), '#e8ebf2', '已走 3'], [hv * cl(grow * 2 - 1), win ? '#efb24a' : '#97a3ba', '直线 ' + hv.toFixed(1)]], 0, grow >= 1 ? (3 + hv).toFixed(1) : '');
-          if (win && picked) { g.font = '800 48px "PingFang SC",sans-serif'; g.fillStyle = '#7bd88f'; g.textAlign = 'right'; g.fillText('✓', PX + PW - 18, y + 22); }
+          if (win && picked) { g.font = '800 48px "Demo Sans","Demo Mono","PingFang SC",sans-serif'; g.fillStyle = '#7bd88f'; g.textAlign = 'right'; g.fillText('✓', PX + PW - 18, y + 22); }
         });
       } else {
         // 直线估计 vs 真实剩余路程
@@ -195,7 +195,7 @@
         g.globalAlpha = pk;
         bar(PX + 30, PY + 32, [[hv * k2, '#efb24a', '直线 ' + hv.toFixed(1)]], 0, '');
         bar(PX + 30, PY + 112, [[REM * k2, '#ff6b3d', '实际 ' + REM]], 0, '');
-        if (k2 >= 1) { const ka = ease(cl((e - 8.9) / .4)); g.globalAlpha = pk * ka; g.font = '800 52px "PingFang SC",sans-serif'; g.fillStyle = '#7bd88f'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(`${hv.toFixed(1)} ≤ ${REM}`, PX + PW - 24, PY + PH / 2); g.globalAlpha = pk; }
+        if (k2 >= 1) { const ka = ease(cl((e - 8.9) / .4)); g.globalAlpha = pk * ka; g.font = '800 52px "Demo Sans","Demo Mono","PingFang SC",sans-serif'; g.fillStyle = '#7bd88f'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(`${hv.toFixed(1)} ≤ ${REM}`, PX + PW - 24, PY + PH / 2); g.globalAlpha = pk; }
       }
       g.globalAlpha = 1;
     }

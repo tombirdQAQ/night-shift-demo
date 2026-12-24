@@ -189,7 +189,7 @@
   const curveIn = (n, from) => Float32Array.from({ length: n }, (_, i) => from + (1 - from) * Math.sin(Math.PI / 2 * i / (n - 1)) ** 1.5);
   const curveOut = n => Float32Array.from({ length: n }, (_, i) => Math.sin(Math.PI / 2 * (1 - i / (n - 1))) ** 1.5);
   const clamp = x => Math.max(0, Math.min(1, x)), ease = x => x * x * (3 - 2 * x), lerp = (a, b, k) => a + (b - a) * k;
-  const FONT = (s, w = 700) => `${w} ${s}px "PingFang SC","Microsoft YaHei",sans-serif`;
+  const FONT = (s, w = 700) => `${w} ${s}px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif`;
   let spec = null, specS = [], voices = [], stemV = [], t0 = null, raf, lastBeat = -9, playing = false, lowpass = null, levels = STEMS.map(() => 0);
   const step = i => qs.forEach((li, k) => li.className = k < i ? 'done' : k === i ? 'on' : '');
 

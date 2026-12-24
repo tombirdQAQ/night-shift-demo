@@ -138,7 +138,7 @@ function codeWipe(swap) {
     }
   }
   const IN = 420, HOLD = 140, OUT = 460, t0 = performance.now(); let swapped = false;
-  g.font = '600 30px ui-monospace, "SF Mono", Menlo, monospace'; g.textBaseline = 'top';
+  g.font = '600 30px "Demo Mono", "Demo Sans", ui-monospace, "SF Mono", Menlo, monospace'; g.textBaseline = 'top';
   const tickC = now => {
     const t = now - t0; g.clearRect(0, 0, 1920, 1080);
     const pIn = t / IN, pOut = (t - IN - HOLD) / OUT;
@@ -286,7 +286,7 @@ function seedWipe(swap) {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({ c, r, d: (c + r) * 22, o: Math.random() * 520, v: Math.random(), hot: Math.random() < .12 });
   const IN = (COLS + ROWS - 2) * 22 + 160, HOLD = 220, OUT = 520 + 180, t0 = performance.now();
   let swapped = false, last = 0;
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '44px "Fusion Pixel", monospace';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '44px "Fusion Pixel", "Demo Sans", monospace';
   const tickD = now => {
     const t = now - t0; g.clearRect(0, 0, 1920, 1080);
     const roll = now - last > 55; if (roll) last = now;
@@ -315,7 +315,7 @@ function testWipe(swap) {
   const cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; cv.className = 'wipe'; stage.appendChild(cv);
   const g = cv.getContext('2d'), N = 558, COLORS = ['#efb24a', '#c9a6e8', '#7a86b8', '#ff9b5e', '#8dc7d1', '#f7d995', '#97a3ba'], SH = 1080 / 7;
   const FADE = 140, FILL = 720, HOLD = 260, OUT = 620, STAG = 55, t0 = performance.now();
-  const font = '700 150px "Fusion Pixel", monospace';
+  const font = '700 150px "Fusion Pixel", "Demo Sans", monospace';
   const text = (k, color) => { k.font = font; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = color; };
   // 抽走阶段要用的整屏画面：七条模块色横条 + 已经数满的 558 / 558
   const full = document.createElement('canvas'); full.width = 1920; full.height = 1080; const fg = full.getContext('2d');
@@ -509,10 +509,10 @@ function zeroWipe(swap) {
       for (let i = 0; i < 95; i++) g.fillRect(Math.random() * 1920, band + Math.random() * 42, Math.random() * 160, 2);
     }
     g.textAlign = 'center';
-    g.font = 'bold 38px monospace';
+    g.font = 'bold 38px "Demo Mono", "Demo Sans", monospace';
     g.fillStyle = '#efb24a';
     g.fillText(day ? '◀◀  REW' : '■  STOP', 960, 380);
-    g.font = 'bold 164px monospace';
+    g.font = 'bold 164px "Demo Mono", "Demo Sans", monospace';
     const label = 'DAY ' + String(day).padStart(2, '0');
     if (day) {
       g.fillStyle = '#d85746'; g.fillText(label, 952 + jitter, 566);
@@ -522,7 +522,7 @@ function zeroWipe(swap) {
     g.fillStyle = '#435068'; g.fillRect(600, 622, 720, 8);
     g.fillStyle = '#efb24a'; g.fillRect(600, 622, day * 20, 8);
     g.fillRect(594 + day * 20, 610, 12, 32);
-    g.font = '46px "Fusion Pixel", sans-serif';
+    g.font = '46px "Fusion Pixel", "Demo Sans", sans-serif';
     g.fillText(day ? '制作记录倒带中' : '从零开始', 960, 732);
     // 先在完整的 DAY 00 画面下换页，再与创意页同步淡化。
     if (t >= 2600) {
@@ -646,4 +646,6 @@ setInterval(() => {
 })();
 /* ================= 启动 ================= */
 document.fonts?.load('20px "Fusion Pixel"');
+// 画布文字不会等字体，开场就全部加载
+for (const f of ['400 20px "Demo Sans"', '400 20px "Demo Mono"', '700 20px "Demo Mono"', '20px "Fusion Pixel"']) document.fonts.load(f);
 go(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1));

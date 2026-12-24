@@ -301,8 +301,8 @@
   }
 
   /* ---------- 绘制 ---------- */
-  const F = (s, w = 700) => `${w} ${s}px "PingFang SC","Microsoft YaHei",sans-serif`;
-  const MONO = s => `600 ${s}px ui-monospace,"SF Mono",Menlo,monospace`;
+  const F = (s, w = 700) => `${w} ${s}px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif`;
+  const MONO = s => `600 ${s}px "Demo Mono", "Demo Sans", ui-monospace,"SF Mono",Menlo,monospace`;
   function label(text, x, y, color = '#e8eaed', size = 22, align = 'center', font = F) {
     g.font = font(size); g.textAlign = align; g.textBaseline = 'middle';
     g.lineWidth = 5; g.strokeStyle = '#1b1f26'; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y);

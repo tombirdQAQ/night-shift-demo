@@ -72,7 +72,7 @@
       const [x, y, w] = cell(tt.tile, 6);
       g.setLineDash([12, 8]); g.lineDashOffset = -now / 30; g.strokeStyle = tt.x ? '#ff6b3d' : '#ffd58a'; g.lineWidth = 5; g.strokeRect(x, y, w, w); g.setLineDash([]);
       if (tt.x) { g.strokeStyle = '#ff6b3d'; g.lineWidth = 12; g.beginPath(); g.moveTo(x + 10, y + 10); g.lineTo(x + w - 10, y + w - 10); g.moveTo(x + w - 10, y + 10); g.lineTo(x + 10, y + w - 10); g.stroke(); }
-      else if (tt.k >= 1) { const b = 1 + .1 * Math.sin(now / 150); g.fillStyle = '#ffd58a'; g.beginPath(); g.arc(x + w, y, 20 * b, 0, 7); g.fill(); g.fillStyle = '#0e131e'; g.font = '900 28px "PingFang SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', x + w, y + 1); }
+      else if (tt.k >= 1) { const b = 1 + .1 * Math.sin(now / 150); g.fillStyle = '#ffd58a'; g.beginPath(); g.arc(x + w, y, 20 * b, 0, 7); g.fill(); g.fillStyle = '#0e131e'; g.font = '900 28px "Demo Sans","Demo Mono","PingFang SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', x + w, y + 1); }
       g.restore();
     }
     // 确认放下：落地冲击圈
@@ -127,7 +127,7 @@
     g.strokeStyle = '#2a2622'; g.lineWidth = 4; g.strokeRect(x, y, w, w);
   }
   function tag(t, text, color, mark, below) {
-    g.font = '800 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    g.font = '800 30px "Demo Sans","Demo Mono","PingFang SC","Microsoft YaHei",sans-serif';
     const w = g.measureText(text).width + 24; let x = cx(t) - w / 2, y = cy(t) - CELL / 2 - 46;
     x = Math.max(6, Math.min(1170 - w - 6 - (mark ? 50 : 0), x)); if (y < 6 || below) y = cy(t) + CELL / 2 + 6;
     g.fillStyle = mark?.v === 'bad' ? '#ff6b3d' : color; g.fillRect(x, y, w, 42);

@@ -129,7 +129,7 @@
     <form style="display:grid;gap:14px">
       <strong style="font-size:20px"></strong>
       <p style="color:#b7c4da;font-size:14px"></p>
-      <input aria-label="配对码" inputmode="numeric" autocomplete="off" placeholder="00000 00000" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid #60718d;background:#080f1c;color:white;font:22px monospace;text-align:center;letter-spacing:3px">
+      <input aria-label="配对码" inputmode="numeric" autocomplete="off" placeholder="00000 00000" style="width:100%;box-sizing:border-box;padding:12px;border-radius:8px;border:1px solid #60718d;background:#080f1c;color:white;font:22px 'Demo Mono','Demo Sans',monospace;text-align:center;letter-spacing:3px">
       <div style="display:flex;justify-content:flex-end;gap:12px">
         <button type="button">取消</button><button type="submit"></button>
       </div>

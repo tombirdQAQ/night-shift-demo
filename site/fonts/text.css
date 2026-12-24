@@ -1,0 +1,6 @@
+/* 正文与代码字体，由 subset-fonts.py 生成。read.woff2 的字重封顶 600，更粗的声明都按 600 显示。 */
+@font-face { font-family: "Demo Sans"; src: url(read.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Demo Mono"; src: url(mono.woff2) format("woff2"); font-weight: 100 500; font-display: block; }
+@font-face { font-family: "Demo Mono"; src: url(mono-bold.woff2) format("woff2"); font-weight: 600 900; font-display: block; }
+/* 按钮和输入框默认不继承字体 */
+button, input { font-family: inherit; }
